@@ -1,7 +1,8 @@
-.PHONY: help repro test compile serve clean
+.PHONY: help repro repro-commissions test compile serve clean
 
 help:
 	@echo "make repro   - run end-to-end reproduction (144 checks)"
+	@echo "make repro-commissions - run reproduction-commission end-to-end (131 checks)"
 	@echo "make test    - run unittest suite"
 	@echo "make compile - byte-compile all Python files"
 	@echo "make serve   - start server on 127.0.0.1:8000"
@@ -9,6 +10,9 @@ help:
 
 repro:
 	bash scripts/run_repro.sh
+
+repro-commissions:
+	bash scripts/run_commissions.sh
 
 test:
 	PYTHONPATH=src python3 -m unittest discover -s tests -v

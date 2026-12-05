@@ -30,8 +30,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 最近一次本地运行结果：
 
 - `scripts/reproduce_demo.py`：`ALL REPRODUCTION CHECKS PASSED: 144 checks`；
-- `unittest`：`Ran 7 tests ... OK`；
-- 结构化核对报告写入 `data/reproduction-report.json`，包含旧榜 ID、补赛轮 ID、补赛榜 ID、共同样本和 trace checks。
+- `scripts/reproduce_commissions.py`：`ALL COMMISSION CHECKS PASSED: 134 checks`；
+- `unittest`：`Ran 19 tests ... OK`；
+- 榜单核对报告写入 `data/reproduction-report.json`，委托核对报告写入 `data/commission-report.json`。
 
 复现剧本覆盖的场景包括：A/B/C 三队初榜、D 队不交初榜但报备；A/B 报备不同批次；管理员纠正 S5 归属；冻结后共同样本为 `S1..S4`；A/B 同为 3 正确并按提交时间排序；发布、越权读取、标签解封；发布后 S1 泄漏并作废旧榜；补赛共同样本为 `S2..S4`；D 被拒绝；A/B/C 各只有一次有效补赛；旧榜保留且新榜可追踪；空交集和无提交榜单禁止发布。
 
@@ -78,15 +79,20 @@ src/rs_challenge/
   db.py             SQLite schema、时间/JSON/令牌哈希工具
   errors.py         HTTP 业务错误
   service.py        全部领域规则、事务、冻结、发布、泄漏补赛和 trace
+  repro_service.py  独立复现委托：学校/实验室、共用机时预算、委托、派单、报结与结论
   server.py         stdlib ThreadingHTTPServer 路由与 JSON 处理
   http_harness.py   测试/复现脚本使用的 HTTP 客户端和临时服务器夹具
 scripts/
-  reproduce_demo.py 端到端可复现核对剧本（144 项断言）
-  run_repro.sh      运行复现剧本
-  run_server.sh     启动后端
+  reproduce_demo.py        端到端可复现核对剧本（144 项断言）
+  reproduce_commissions.py 复现委托端到端核对剧本（134 项断言）
+  run_repro.sh             运行复现剧本
+  run_commissions.sh       运行委托核对剧本
+  run_server.sh            启动后端
 tests/
   test_rules.py     清单校验、时间/队号排序、空交集、补赛资格单元测试
   test_reproduction_script.py
+  test_commissions.py 委托/预算/派单/报结/失效单元测试
+  test_commission_script.py
 README.md
 pyproject.toml
 ```
@@ -355,6 +361,134 @@ trace 返回：
 
 `scripts/reproduce_demo.py` 还会直接比较 HTTP 响应和数据库派生关系，并把结果写入 `data/reproduction-report.json`。
 
+## 独立复现委托服务（外部实验室）
+
+榜单公布后，联盟可委托两所**不同学校**的实验室各自独立重跑某队实验，确认能否得到与上榜时完全一致的预测。该服务与榜单服务共用同一个 SQLite 文件，不执行任何模型；外部实验室通过本地 HTTP 客户端模拟。实现位于 `src/rs_challenge/repro_service.py`。
+
+### 1. 身份、预算与委托
+
+```bash
+# 登记学校与实验室（实验室 = 独立身份，必须归属某所学校）
+curl -X POST http://127.0.0.1:8000/api/admin/reproduction/schools \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"school_id":"school-north","name":"北方遥感学校"}'
+
+curl -X POST http://127.0.0.1:8000/api/admin/reproduction/labs \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"lab_id":"lab-alpha","school_id":"school-north","name":"Alpha 实验室","token":"lab-alpha-token"}'
+
+# 设定所有委托共用的整数分钟机时预算；可在后续调整
+curl -X PUT http://127.0.0.1:8000/api/admin/reproduction/budget \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"total_minutes":100}'
+
+# 为已公开且有效的榜版、上榜队和材料版本开立委托
+curl -X POST http://127.0.0.1:8000/api/admin/reproduction/mandates \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{
+    "board_id":"<board_id>",
+    "team_id":"team-alpha",
+    "materials_version":"v1",
+    "per_dispatch_cap_minutes":20,
+    "request_id":"req-mandate-1"
+  }'
+```
+
+- 委托只接受 `published` 榜版；榜版已 `invalidated` 时返回 `409 BOARD_INVALIDATED`。委托固定 `per_dispatch_cap_minutes`（单次机时上限，正整数）；
+- 比较基准是该榜 `board_scores` 中保存的提交在**公开目标清单**（`common_sample_ids`）上的预测快照；同一 `(board, team, materials_version)` 只能有一个委托；
+- 材料未显式给出时，快照该轮公开材料（特征字段与训练样本、含公开训练标签），不含真值或参考预测。
+
+### 2. 派单与实验室可见范围
+
+```bash
+# 派单给指定实验室，并设定有效期（deadline 或 deadline_minutes，二者只能给一个）
+curl -X POST http://127.0.0.1:8000/api/admin/reproduction/mandates/<mandate_id>/dispatches \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"lab_id":"lab-alpha","deadline_minutes":30,"request_id":"req-dispatch-1"}'
+
+# 实验室只看到派给自己的委托材料与公开目标编号列表
+curl -s http://127.0.0.1:8000/api/lab/dispatches \
+  -H "Authorization: Bearer lab-alpha-token"
+curl -s http://127.0.0.1:8000/api/lab/dispatches/<dispatch_id> \
+  -H "Authorization: Bearer lab-alpha-token"
+```
+
+- 每笔委托**同时只能有一次可交付的派单**：在旧派单未报结且期限未到时再次派单返回 `409 ACTIVE_DISPATCH_EXISTS`；
+- 每次派单按单次上限**预留**机时（`reserved_minutes` 恒等于该委托的 `per_dispatch_cap_minutes`）；可用机时不足时返回 `409 INSUFFICIENT_REPRODUCTION_BUDGET`；
+- 期限已过但原实验室未报结时，组织者可以改派；**原派单预留继续占用预算直至原实验室报结**；
+- 实验室接口不返回参考预测、真值、其他实验室的回报或其他委托的材料；读取他人派单返回 `403 DISPATCH_NOT_ASSIGNED_TO_LAB`。
+
+### 3. 报结：实际耗时与完整预测
+
+```bash
+# 交付完整预测 + 实际耗时
+curl -X POST http://127.0.0.1:8000/api/lab/dispatches/<dispatch_id>/report \
+  -H "Authorization: Bearer lab-alpha-token" \
+  -d '{"elapsed_minutes":12,"predictions":{"S1":0,"S2":1},"request_id":"req-report-1"}'
+
+# 或只报耗时并声明未产出
+curl -X POST http://127.0.0.1:8000/api/lab/dispatches/<dispatch_id>/report \
+  -H "Authorization: Bearer lab-alpha-token" \
+  -d '{"elapsed_minutes":3,"produced":false}'
+```
+
+- 耗时是整数分钟，允许 `0`，不得超过该派单预留上限（否则 `400 MINUTES_EXCEED_DISPATCH_CAP`）；每次派单只有一次有效报结（重复报结 `409 DISPATCH_ALREADY_REPORTED`）；
+- 完整预测按该榜公开目标清单校验：缺项、多项、重复或非法标签整份拒绝，且**不消耗**该派单的报结机会；
+- 成功报结按**实际耗时**扣账并释放剩余预留；
+- 报结晚到（以服务端处理时间判断是否到期）仍按原派单扣账，但预测 `prediction_usable=false`、`ignored_reason="late"`，不参与复现结论，也不会替换后来的派单。
+
+### 4. 复现结论
+
+- 有效期内交付完整合法预测，逐目标编号与委托所据的基准比较；
+- **任何**有效回报与基准不同（任一目标编号不一致）即结案 `not_reproduced`，结论记录 `mismatch_sample_ids`；
+- **两所不同学校**各交一份与基准完全相同的有效回报才结案 `reproduced`；每所学校至多贡献一次有效预测结果，同校第二份有效报告仍照常扣账但不计入（`counted_for_conclusion=false`），未产出报结可继续派单；
+- 结论写入 `conclusion`（含规则、计入的 report/dispatch/lab/school），榜单本身不被改动。
+
+### 5. 榜版失效
+
+榜版失效后：停止针对它开新委托（`409 BOARD_INVALIDATED`）、派单（`409 BOARD_INVALIDATED`）及**采信新预测**；但旧派单的机时报结仍被接受并扣账（`prediction_usable=false`、`ignored_reason="board_invalidated"`）。已完成委托保留原结论及依据，接口返回 `board_invalidated=true`、失效时间与原因。
+
+### 6. 机时账与追踪
+
+```bash
+curl -s http://127.0.0.1:8000/api/admin/reproduction/budget \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+# {total_minutes, spent_minutes, reserved_minutes, available_minutes,
+#  reservations:[{dispatch_id, mandate_id, lab_id, reserved_minutes, deadline,
+#                 expired_unreported}], consumptions:[{dispatch_id, elapsed_minutes, ...}]}
+
+curl -s http://127.0.0.1:8000/api/admin/reproduction/mandates/<mandate_id>/trace \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+# {mandate, events, checks:{at_most_one_active_dispatch,
+#   at_most_one_unreported_open_dispatch, every_dispatch_reserved_the_cap,
+#   every_settled_dispatch_charged_actual_minutes, no_charge_without_settlement,
+#   charged_minutes_within_cap, charges_sum_to_mandate_reports,
+#   completed_mandate_retains_conclusion_and_basis, all_passed, ...}}
+```
+
+`available = total - spent - reserved`（`reserved` 为所有未报结派单的预留之和）；组织者可经 `GET /api/admin/reproduction/dispatches?mandate_id=`、`GET /api/admin/reproduction/dispatches/{id}` 与 `GET /api/admin/reproduction/reports?mandate_id=` 追查每一次派单和扣账。
+
+### 7. 重试与并发
+
+- 开立、派单、报结都接受可选 `request_id`：同一身份用同一 `request_id` 且内容相同，返回**原始结果**（含原始状态码）；同号改内容返回 `409 IDEMPOTENCY_KEY_REUSED`；
+- 重试查找发生在任何时效/状态检查之前，因此派单报结后再用原请求重放仍得到原派单；
+- 所有写操作在服务锁 + `BEGIN IMMEDIATE` 内串行化；到期判断、预留、榜版状态检查都以事务内取样的服务端 UTC 时间为准，并发派单最终只有一个 `201`，其余为 `409 ACTIVE_DISPATCH_EXISTS`，结果可对应某个先后顺序；
+- 全部状态（学校、实验室、预算、委托、派单、报结、幂等记录、事件）持久化于 SQLite，服务重启后可继续报结、查询与追踪。
+
+### 8. 复跑
+
+```bash
+# 端到端：真实 HTTP 服务（临时端口 + 临时 SQLite）、四实验室/三学校、预算、
+# 幂等重试、失联改派后原回报晚到、预算不足、并发派单、榜版失效时旧派单报结、
+# 重启后继续结账；共 134 项断言
+bash scripts/run_commissions.sh
+
+# 单元/回归测试（含本剧本再次运行）
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
+
+结构化核对报告写入 `data/commission-report.json`。
+
 ## HTTP 接口速查
 
 所有写接口使用 JSON；除健康检查和公开读接口外，都需要：
@@ -395,6 +529,25 @@ Authorization: Bearer <admin-or-team-token>
 | POST | `/api/admin/boards/{board_id}/invalidate` | 管理员 | 作废旧榜并创建补赛 |
 | GET | `/api/admin/boards/{board_id}/trace` | 管理员 | 补赛/旧榜链路和自动校验 |
 | GET | `/api/admin/boards/{board_id}/labels` | 管理员/评测员 | 随时读取真值 |
+| POST | `/api/admin/reproduction/schools` | 管理员 | 登记学校 |
+| GET | `/api/admin/reproduction/schools` | 管理员 | 学校列表 |
+| POST | `/api/admin/reproduction/labs` | 管理员 | 登记实验室及其所属学校 |
+| GET | `/api/admin/reproduction/labs` | 管理员 | 实验室列表 |
+| PUT | `/api/admin/reproduction/budget` | 管理员 | 设定共用整数分钟预算 |
+| GET | `/api/admin/reproduction/budget` | 管理员 | 可用/待结预留/已耗用机时及逐派单明细 |
+| POST | `/api/admin/reproduction/mandates` | 管理员 | 开立复现委托（支持 `request_id`） |
+| GET | `/api/admin/reproduction/mandates?board_id=` | 管理员 | 委托列表（含依据） |
+| GET | `/api/admin/reproduction/mandates/{mandate_id}` | 管理员 | 委托详情、派单、报结、结论 |
+| POST | `/api/admin/reproduction/mandates/{id}/dispatches` | 管理员 | 派单并预留单次上限（支持 `request_id`） |
+| GET | `/api/admin/reproduction/mandates/{id}/dispatches` | 管理员 | 该委托的派单历史 |
+| GET | `/api/admin/reproduction/mandates/{id}/trace` | 管理员 | 机时/派单/结论核对 |
+| GET | `/api/admin/reproduction/dispatches?mandate_id=` | 管理员 | 全部派单（可过滤） |
+| GET | `/api/admin/reproduction/dispatches/{dispatch_id}` | 管理员 | 单个派单明细 |
+| GET | `/api/admin/reproduction/reports?mandate_id=&lab_id=` | 管理员 | 报结明细 |
+| GET | `/api/lab/dispatches` | 实验室 | 派给自己的委托材料与公开目标清单 |
+| GET | `/api/lab/dispatches/{dispatch_id}` | 实验室 | 单个派单（校验归属） |
+| POST | `/api/lab/dispatches/{dispatch_id}/report` | 实验室 | 报结耗时与完整预测/未产出（支持 `request_id`） |
+| GET | `/api/lab/reports` | 实验室 | 自己的报结历史 |
 
 `/api/boards/{board_id}/publish|unseal|invalidate|trace|labels` 也接受管理员令牌作为兼容别名；推荐使用上表的 `/api/admin/...` 规范路径。
 
@@ -438,7 +591,7 @@ Authorization: Bearer <admin-or-team-token>
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
-python3 -m py_compile src/rs_challenge/*.py scripts/reproduce_demo.py tests/*.py
+python3 -m py_compile src/rs_challenge/*.py scripts/reproduce_demo.py scripts/reproduce_commissions.py tests/*.py
 ```
 
 单元测试固定了同一提交时间下 `team_id` 升序、整份拒绝、无效修改不覆盖旧有效预测、空交集禁止发布、补赛资格和一次有效提交等关键不变量；端到端测试运行完整泄漏补赛链路并验证 trace `all_passed=true`。

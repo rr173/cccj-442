@@ -157,6 +157,129 @@ CREATE TABLE IF NOT EXISTS board_events (
 );
 CREATE INDEX IF NOT EXISTS ix_board_events_board
     ON board_events(board_id, event_id);
+
+-- --------------------------------------------------------------------------
+-- Independent reproduction commissions for external laboratories.
+--
+-- A laboratory is an identity registered by the organizer and belongs to
+-- exactly one school.  A commission (mandate) names a published board, a team
+-- on that board, and a materials version.  Machine minutes are reserved per
+-- dispatch and only charged when the receiving laboratory closes the
+-- dispatch with a report.  All of this is persisted in SQLite so a restarted
+-- service can keep accounting and answer queries.
+-- --------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS lab_schools (
+    school_id   TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS laboratories (
+    lab_id      TEXT PRIMARY KEY,
+    school_id   TEXT NOT NULL REFERENCES lab_schools(school_id),
+    name        TEXT NOT NULL,
+    token_hash  TEXT NOT NULL UNIQUE,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_labs_school ON laboratories(school_id);
+
+CREATE TABLE IF NOT EXISTS reproduction_budget (
+    budget_id      TEXT PRIMARY KEY,
+    total_minutes  INTEGER NOT NULL CHECK (total_minutes >= 0),
+    spent_minutes  INTEGER NOT NULL DEFAULT 0 CHECK (spent_minutes >= 0),
+    configured_at  TEXT NOT NULL,
+    updated_at     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reproduction_mandates (
+    mandate_id                   TEXT PRIMARY KEY,
+    board_id                     TEXT NOT NULL REFERENCES board_versions(board_id),
+    round_id                     TEXT NOT NULL REFERENCES rounds(round_id),
+    team_id                      TEXT NOT NULL REFERENCES teams(team_id),
+    materials_version            TEXT NOT NULL,
+    board_version_no             INTEGER NOT NULL,
+    target_sample_ids_json       TEXT NOT NULL,
+    comparison_basis_json        TEXT NOT NULL,
+    allowed_labels_json          TEXT NOT NULL,
+    manifest_json                TEXT NOT NULL,
+    materials_json               TEXT NOT NULL,
+    comparison_submission_id     TEXT NOT NULL,
+    per_dispatch_cap_minutes     INTEGER NOT NULL CHECK (per_dispatch_cap_minutes > 0),
+    status                       TEXT NOT NULL DEFAULT 'pending' CHECK (
+                                     status IN ('pending', 'reproduced', 'not_reproduced')
+                                 ),
+    conclusion_json              TEXT,
+    concluded_at                 TEXT,
+    created_at                   TEXT NOT NULL,
+    UNIQUE (board_id, team_id, materials_version)
+);
+CREATE INDEX IF NOT EXISTS ix_repro_mandates_board ON reproduction_mandates(board_id);
+CREATE INDEX IF NOT EXISTS ix_repro_mandates_status ON reproduction_mandates(status);
+
+CREATE TABLE IF NOT EXISTS reproduction_dispatches (
+    dispatch_id              TEXT PRIMARY KEY,
+    mandate_id               TEXT NOT NULL REFERENCES reproduction_mandates(mandate_id),
+    lab_id                   TEXT NOT NULL REFERENCES laboratories(lab_id),
+    issued_at                TEXT NOT NULL,
+    deadline                 TEXT NOT NULL,
+    reserved_minutes         INTEGER NOT NULL CHECK (reserved_minutes > 0),
+    status                   TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'reported')),
+    report_id                TEXT,
+    reported_at              TEXT,
+    on_time                  INTEGER,
+    machine_minutes          INTEGER,
+    reservation_released_at  TEXT,
+    created_at               TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_repro_dispatches_mandate
+    ON reproduction_dispatches(mandate_id, issued_at);
+CREATE INDEX IF NOT EXISTS ix_repro_dispatches_open
+    ON reproduction_dispatches(status, deadline);
+
+CREATE TABLE IF NOT EXISTS reproduction_reports (
+    report_id                TEXT PRIMARY KEY,
+    dispatch_id              TEXT NOT NULL UNIQUE REFERENCES reproduction_dispatches(dispatch_id),
+    mandate_id               TEXT NOT NULL REFERENCES reproduction_mandates(mandate_id),
+    lab_id                   TEXT NOT NULL REFERENCES laboratories(lab_id),
+    school_id                TEXT NOT NULL REFERENCES lab_schools(school_id),
+    elapsed_minutes          INTEGER NOT NULL CHECK (elapsed_minutes >= 0),
+    produced                 INTEGER NOT NULL,
+    predictions_json         TEXT,
+    reported_at              TEXT NOT NULL,
+    on_time                  INTEGER NOT NULL,
+    prediction_usable        INTEGER NOT NULL,
+    ignored_reason           TEXT,
+    counted_for_conclusion   INTEGER NOT NULL DEFAULT 0,
+    matches_baseline         INTEGER,
+    mismatch_sample_ids_json TEXT,
+    created_at               TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_repro_reports_mandate
+    ON reproduction_reports(mandate_id, reported_at);
+
+CREATE TABLE IF NOT EXISTS reproduction_events (
+    event_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    mandate_id  TEXT,
+    dispatch_id TEXT,
+    event_type  TEXT NOT NULL,
+    payload_json TEXT,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_repro_events_mandate
+    ON reproduction_events(mandate_id, event_id);
+
+CREATE TABLE IF NOT EXISTS reproduction_idempotency (
+    actor_kind      TEXT NOT NULL,
+    actor_id        TEXT NOT NULL,
+    action          TEXT NOT NULL,
+    request_key     TEXT NOT NULL,
+    request_hash    TEXT NOT NULL,
+    response_status INTEGER NOT NULL,
+    response_json   TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (actor_kind, actor_id, action, request_key)
+);
 """
 
 

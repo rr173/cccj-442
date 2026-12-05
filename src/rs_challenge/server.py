@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .db import json_dumps, strict_json_loads, utc_now
 from .errors import ApiError, DuplicateJsonKey
+from .repro_service import ReproductionService
 from .service import ChallengeService
 
 LOGGER = logging.getLogger("rs_challenge.server")
@@ -43,6 +44,23 @@ API_INDEX = {
         "admin_labels": "GET /api/admin/boards/{board_id}/labels (Bearer admin token)",
         "admin_attribution": "POST /api/admin/sample-attributions (Bearer admin token)",
         "admin_upsert_sample": "PUT /api/admin/samples/{sample_id} (Bearer admin token)",
+        "admin_create_school": "POST /api/admin/reproduction/schools (Bearer admin token)",
+        "admin_create_lab": "POST /api/admin/reproduction/labs (Bearer admin token)",
+        "admin_set_budget": "PUT /api/admin/reproduction/budget (Bearer admin token)",
+        "admin_budget": "GET /api/admin/reproduction/budget (Bearer admin token)",
+        "admin_create_mandate": "POST /api/admin/reproduction/mandates (Bearer admin token)",
+        "admin_list_mandates": "GET /api/admin/reproduction/mandates?board_id= (Bearer admin token)",
+        "admin_mandate": "GET /api/admin/reproduction/mandates/{mandate_id} (Bearer admin token)",
+        "admin_dispatch": "POST /api/admin/reproduction/mandates/{mandate_id}/dispatches (Bearer admin token)",
+        "admin_dispatches": "GET /api/admin/reproduction/mandates/{mandate_id}/dispatches (Bearer admin token)",
+        "admin_all_dispatches": "GET /api/admin/reproduction/dispatches?mandate_id= (Bearer admin token)",
+        "admin_dispatch_detail": "GET /api/admin/reproduction/dispatches/{dispatch_id} (Bearer admin token)",
+        "admin_mandate_trace": "GET /api/admin/reproduction/mandates/{mandate_id}/trace (Bearer admin token)",
+        "lab_dispatches": "GET /api/lab/dispatches (Bearer lab token)",
+        "lab_dispatch": "GET /api/lab/dispatches/{dispatch_id} (Bearer lab token)",
+        "lab_report": "POST /api/lab/dispatches/{dispatch_id}/report (Bearer lab token)",
+        "lab_reports": "GET /api/lab/reports (Bearer lab token)",
+        "admin_report": "GET /api/admin/reproduction/reports (Bearer admin token)",
     },
 }
 
@@ -84,6 +102,7 @@ def public_board_view(board: dict[str, Any]) -> dict[str, Any]:
 
 class ChallengeHTTPHandler(BaseHTTPRequestHandler):
     service: ChallengeService
+    repro: ReproductionService
 
     server_version = "RSChallenge/1.0"
     sys_version = ""
@@ -144,6 +163,96 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
     def _require_team(self) -> dict[str, Any]:
         return self.service.authenticate_team(self._bearer_token())
 
+    # ----------------------------------------------------------- reproduction
+
+    def _repro_route(
+        self, method: str, p: list[str], q: dict[str, list[str]]
+    ) -> tuple[int, Any] | None:
+        """Organizer/laboratory reproduction-commission endpoints.
+
+        Returns ``None`` when the path is not part of this sub-router.
+        """
+        if len(p) < 3 or p[0] != "api" or p[1] not in ("admin", "lab"):
+            return None
+
+        # ---- laboratory-facing endpoints ----------------------------------
+        if p[1] == "lab" and len(p) >= 3 and p[2] == "dispatches":
+            lab = self.repro.authenticate_lab(self._bearer_token())
+            if len(p) == 3 and method == "GET":
+                return 200, {"lab_id": lab["lab_id"], "dispatches": self.repro.lab_dispatches(lab["lab_id"])}
+            if len(p) == 4 and method == "GET":
+                return 200, self.repro.lab_dispatch(lab["lab_id"], p[3])
+            if len(p) == 5 and p[4] == "report" and method == "POST":
+                body = self._read_json()
+                return self.repro.report_dispatch(lab["lab_id"], p[3], body)
+        if p[1] == "lab" and p[2] == "reports" and len(p) == 3 and method == "GET":
+            lab = self.repro.authenticate_lab(self._bearer_token())
+            return 200, {"lab_id": lab["lab_id"], "reports": self.repro.lab_reports(lab["lab_id"])}
+
+        if len(p) < 4 or p[2] != "reproduction":
+            return None
+
+        # ---- organizer endpoints ------------------------------------------
+        self._require_admin()
+
+        if p[3] == "schools" and len(p) == 4 and method == "POST":
+            body = self._read_json()
+            return 201, {"school": self.repro.create_school(body)}
+        if p[3] == "schools" and len(p) == 4 and method == "GET":
+            return 200, {"schools": self.repro.list_schools()}
+        if p[3] == "labs" and len(p) == 4 and method == "POST":
+            body = self._read_json()
+            return 201, {"lab": self.repro.create_lab(body)}
+        if p[3] == "labs" and len(p) == 4 and method == "GET":
+            return 200, {"labs": self.repro.list_labs()}
+        if p[3] == "budget" and len(p) == 4:
+            if method == "PUT":
+                return self.repro.set_budget(self._read_json())
+            if method == "GET":
+                return 200, self.repro.budget_summary()
+        if p[3] == "reports" and len(p) == 4 and method == "GET":
+            return 200, {
+                "reports": self.repro.list_reports(
+                    mandate_id=q.get("mandate_id", [None])[0],
+                    lab_id=q.get("lab_id", [None])[0],
+                )
+            }
+        if p[3] == "dispatches" and len(p) == 4 and method == "GET":
+            return 200, {
+                "dispatches": self.repro.list_dispatches(
+                    mandate_id=q.get("mandate_id", [None])[0]
+                )
+            }
+        if p[3] == "dispatches" and len(p) == 5 and method == "GET":
+            return 200, self.repro.get_dispatch(p[4])
+        if p[3] == "mandates":
+            if len(p) == 4 and method == "POST":
+                return self.repro.create_mandate(self._read_json())
+            if len(p) == 4 and method == "GET":
+                return 200, {
+                    "mandates": self.repro.list_mandates(
+                        board_id=q.get("board_id", [None])[0]
+                    )
+                }
+            mandate_id = p[4]
+            if len(p) == 5 and method == "GET":
+                return 200, {"mandate": self.repro.get_mandate(mandate_id)}
+            if len(p) == 6 and p[5] == "dispatches" and method == "POST":
+                return self.repro.dispatch_mandate(mandate_id, self._read_json())
+            if len(p) == 6 and p[5] == "dispatches" and method == "GET":
+                return 200, {
+                    "mandate_id": mandate_id,
+                    "dispatches": self.repro.list_dispatches(mandate_id=mandate_id),
+                }
+            if len(p) == 6 and p[5] == "trace" and method == "GET":
+                return 200, self.repro.get_mandate_trace(mandate_id)
+            if len(p) == 6 and p[5] == "events" and method == "GET":
+                return 200, {
+                    "mandate_id": mandate_id,
+                    "events": self.repro.mandate_events(mandate_id),
+                }
+        return None
+
     def do_OPTIONS(self) -> None:  # noqa: N802
         self._send_json(204, {})
 
@@ -184,6 +293,11 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
             )
 
     def _route(self, method: str, p: list[str], q: dict[str, list[str]]) -> tuple[int, Any]:
+        # Independent reproduction commissions (admin organizer + lab clients).
+        repro = self._repro_route(method, p, q)
+        if repro is not None:
+            return repro
+
         # Health and API index.
         if method == "GET" and p == ["health"]:
             return 200, {"status": "ok", "service": "rs-challenge", "time": utc_now()}
@@ -439,15 +553,20 @@ def create_server(
     *,
     admin_token: str | None = None,
     service: ChallengeService | None = None,
+    repro: ReproductionService | None = None,
 ) -> ThreadingHTTPServer:
     """Create a configured HTTP server without starting it."""
 
     svc = service or ChallengeService(db_path, admin_token=admin_token)
+    repro_svc = repro or ReproductionService(
+        db_path, admin_token=admin_token or svc.admin_token
+    )
 
     class ConfiguredHandler(ChallengeHTTPHandler):
         pass
 
     ConfiguredHandler.service = svc  # type: ignore[attr-defined]
+    ConfiguredHandler.repro = repro_svc  # type: ignore[attr-defined]
     httpd = ThreadingHTTPServer((host, port), ConfiguredHandler)
     httpd.daemon_threads = True
     return httpd

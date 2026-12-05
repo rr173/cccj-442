@@ -1,0 +1,704 @@
+{
+  "generated_at": "2026-12-05T15:48:59.759272Z",
+  "passed_checks": 134,
+  "board_id": "board_a924adee66fe47db",
+  "mandate_reproduced": "mandate_1814d525c54c472f",
+  "mandate_not_reproduced": "mandate_8d8109f6b0714cbe",
+  "mandate_lost_lab": "mandate_7bbe2f21aa394646",
+  "budget": {
+    "configured": true,
+    "total_minutes": 500,
+    "spent_minutes": 62,
+    "reserved_minutes": 30,
+    "available_minutes": 408,
+    "configured_at": "2026-12-05T15:48:57.199970Z",
+    "updated_at": "2026-12-05T15:48:59.728072Z",
+    "reservations": [
+      {
+        "dispatch_id": "dispatch_ece2ed4209aa489e",
+        "mandate_id": "mandate_c2374a6f2f7a4c26",
+        "board_id": "board_a924adee66fe47db",
+        "team_id": "team-remote",
+        "lab_id": "lab-alpha",
+        "school_id": "school-north",
+        "reserved_minutes": 10,
+        "issued_at": "2026-12-05T15:48:59.058890Z",
+        "deadline": "2026-12-05T15:58:59.057978Z",
+        "expired_unreported": false
+      },
+      {
+        "dispatch_id": "dispatch_684ce34eead54b43",
+        "mandate_id": "mandate_c8cf47a1dbeb4c53",
+        "board_id": "board_a924adee66fe47db",
+        "team_id": "team-remote",
+        "lab_id": "lab-alpha",
+        "school_id": "school-north",
+        "reserved_minutes": 20,
+        "issued_at": "2026-12-05T15:48:59.097195Z",
+        "deadline": "2026-12-05T15:58:59.097051Z",
+        "expired_unreported": false
+      }
+    ],
+    "consumptions": [
+      {
+        "report_id": "report_36bacbbe67e74e61",
+        "dispatch_id": "dispatch_17554e8944bf459b",
+        "mandate_id": "mandate_1814d525c54c472f",
+        "lab_id": "lab-alpha",
+        "school_id": "school-north",
+        "elapsed_minutes": 12,
+        "reported_at": "2026-12-05T15:48:57.282552Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_fbdf24c43e9c45cd",
+        "dispatch_id": "dispatch_05c6e759e4f14c35",
+        "mandate_id": "mandate_1814d525c54c472f",
+        "lab_id": "lab-gamma",
+        "school_id": "school-south",
+        "elapsed_minutes": 5,
+        "reported_at": "2026-12-05T15:48:57.337971Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_d1bb0a36cf7a4f46",
+        "dispatch_id": "dispatch_6e85ec3d91a04f6a",
+        "mandate_id": "mandate_57cfee0857134146",
+        "lab_id": "lab-alpha",
+        "school_id": "school-north",
+        "elapsed_minutes": 3,
+        "reported_at": "2026-12-05T15:48:57.388616Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_fda9726e44f44983",
+        "dispatch_id": "dispatch_ba6e82256c044f2b",
+        "mandate_id": "mandate_57cfee0857134146",
+        "lab_id": "lab-beta",
+        "school_id": "school-north",
+        "elapsed_minutes": 4,
+        "reported_at": "2026-12-05T15:48:57.410156Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_209c0a3560334bbd",
+        "dispatch_id": "dispatch_f8cfa36411a54a54",
+        "mandate_id": "mandate_57cfee0857134146",
+        "lab_id": "lab-gamma",
+        "school_id": "school-south",
+        "elapsed_minutes": 2,
+        "reported_at": "2026-12-05T15:48:57.436851Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_ce88176bbc5c41fb",
+        "dispatch_id": "dispatch_5f4bd5aea6c7462c",
+        "mandate_id": "mandate_8d8109f6b0714cbe",
+        "lab_id": "lab-delta",
+        "school_id": "school-west",
+        "elapsed_minutes": 7,
+        "reported_at": "2026-12-05T15:48:57.471761Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_6e87c365423340d0",
+        "dispatch_id": "dispatch_a17ababd69454789",
+        "mandate_id": "mandate_7bbe2f21aa394646",
+        "lab_id": "lab-gamma",
+        "school_id": "school-south",
+        "elapsed_minutes": 4,
+        "reported_at": "2026-12-05T15:48:58.928052Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_fe194d756a904c26",
+        "dispatch_id": "dispatch_be7eb0108f42457b",
+        "mandate_id": "mandate_7bbe2f21aa394646",
+        "lab_id": "lab-alpha",
+        "school_id": "school-north",
+        "elapsed_minutes": 9,
+        "reported_at": "2026-12-05T15:48:58.941797Z",
+        "on_time": 0,
+        "prediction_usable": 0
+      },
+      {
+        "report_id": "report_b04a9f40e34d4cc7",
+        "dispatch_id": "dispatch_082f1f02182a45a0",
+        "mandate_id": "mandate_7bbe2f21aa394646",
+        "lab_id": "lab-beta",
+        "school_id": "school-north",
+        "elapsed_minutes": 2,
+        "reported_at": "2026-12-05T15:48:58.971226Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_d116c5ba193a4cb4",
+        "dispatch_id": "dispatch_b9e8fbc5304d4805",
+        "mandate_id": "mandate_d47132495d30407b",
+        "lab_id": "lab-delta",
+        "school_id": "school-west",
+        "elapsed_minutes": 8,
+        "reported_at": "2026-12-05T15:48:59.652423Z",
+        "on_time": 1,
+        "prediction_usable": 1
+      },
+      {
+        "report_id": "report_85a708aaad564ac2",
+        "dispatch_id": "dispatch_e1e27d6add1e4932",
+        "mandate_id": "mandate_a2bacb1bed134a2d",
+        "lab_id": "lab-alpha",
+        "school_id": "school-north",
+        "elapsed_minutes": 6,
+        "reported_at": "2026-12-05T15:48:59.728072Z",
+        "on_time": 1,
+        "prediction_usable": 0
+      }
+    ]
+  },
+  "checks": [
+    {
+      "ok": true,
+      "message": "HTTP server is healthy"
+    },
+    {
+      "ok": true,
+      "message": "basis board is published"
+    },
+    {
+      "ok": true,
+      "message": "basis board exposes its public target list"
+    },
+    {
+      "ok": true,
+      "message": "a lab must belong to a registered school"
+    },
+    {
+      "ok": true,
+      "message": "organizer sets the shared machine-minute budget"
+    },
+    {
+      "ok": true,
+      "message": "fresh budget is fully available"
+    },
+    {
+      "ok": true,
+      "message": "minute budget must be an integer >= 0"
+    },
+    {
+      "ok": true,
+      "message": "mandate starts pending"
+    },
+    {
+      "ok": true,
+      "message": "mandate is pinned to the board's saved team submission"
+    },
+    {
+      "ok": true,
+      "message": "mandate snapshot equals the board's prediction"
+    },
+    {
+      "ok": true,
+      "message": "mandate carries the public target list"
+    },
+    {
+      "ok": true,
+      "message": "mandate fixes a per-dispatch cap"
+    },
+    {
+      "ok": true,
+      "message": "same identity + request_id + content returns the original result"
+    },
+    {
+      "ok": true,
+      "message": "reusing a request_id with different content is rejected"
+    },
+    {
+      "ok": true,
+      "message": "a duplicate board/team/materials mandate is refused"
+    },
+    {
+      "ok": true,
+      "message": "mandates only target teams saved on the board"
+    },
+    {
+      "ok": true,
+      "message": "organizer can list mandates for a board"
+    },
+    {
+      "ok": true,
+      "message": "dispatch reserves the mandate's full per-dispatch cap"
+    },
+    {
+      "ok": true,
+      "message": "dispatch starts open"
+    },
+    {
+      "ok": true,
+      "message": "organizer sees the reservation against the shared budget"
+    },
+    {
+      "ok": true,
+      "message": "budget view traces the reservation to the dispatch"
+    },
+    {
+      "ok": true,
+      "message": "a mandate cannot have a second live dispatch"
+    },
+    {
+      "ok": true,
+      "message": "dispatch retry returns the original dispatch"
+    },
+    {
+      "ok": true,
+      "message": "receiving lab gets the public target list"
+    },
+    {
+      "ok": true,
+      "message": "receiving lab gets the material version's public materials"
+    },
+    {
+      "ok": true,
+      "message": "receiving lab does not receive comparison_basis"
+    },
+    {
+      "ok": true,
+      "message": "receiving lab does not receive predictions"
+    },
+    {
+      "ok": true,
+      "message": "receiving lab does not receive true_label"
+    },
+    {
+      "ok": true,
+      "message": "lab sees no prior reports before reporting"
+    },
+    {
+      "ok": true,
+      "message": "another lab cannot read this dispatch"
+    },
+    {
+      "ok": true,
+      "message": "a lab starts with no reports of its own"
+    },
+    {
+      "ok": true,
+      "message": "incomplete predictions are rejected whole"
+    },
+    {
+      "ok": true,
+      "message": "elapsed minutes cannot exceed the dispatch cap"
+    },
+    {
+      "ok": true,
+      "message": "rejected report leaves dispatch open"
+    },
+    {
+      "ok": true,
+      "message": "rejected report changes no accounting"
+    },
+    {
+      "ok": true,
+      "message": "actual elapsed minutes are charged"
+    },
+    {
+      "ok": true,
+      "message": "unused reservation is released"
+    },
+    {
+      "ok": true,
+      "message": "matching report is noted"
+    },
+    {
+      "ok": true,
+      "message": "budget reflects the charge and released reservation"
+    },
+    {
+      "ok": true,
+      "message": "organizer can trace the consumed minutes to the dispatch"
+    },
+    {
+      "ok": true,
+      "message": "one matching report from one school is not yet reproduced"
+    },
+    {
+      "ok": true,
+      "message": "report retry returns the original settlement"
+    },
+    {
+      "ok": true,
+      "message": "retry does not double-charge"
+    },
+    {
+      "ok": true,
+      "message": "dispatch retry after settlement still returns the original dispatch"
+    },
+    {
+      "ok": true,
+      "message": "reusing a report request_id with new content is rejected"
+    },
+    {
+      "ok": true,
+      "message": "a dispatch has exactly one valid settlement"
+    },
+    {
+      "ok": true,
+      "message": "lab sees only its own report"
+    },
+    {
+      "ok": true,
+      "message": "second dispatch reserves the cap against remaining budget"
+    },
+    {
+      "ok": true,
+      "message": "two schools matching exactly conclude reproduced"
+    },
+    {
+      "ok": true,
+      "message": "mandate stores the reproduced conclusion"
+    },
+    {
+      "ok": true,
+      "message": "conclusion records two distinct schools"
+    },
+    {
+      "ok": true,
+      "message": "conclusion retains the reports it rests on"
+    },
+    {
+      "ok": true,
+      "message": "both settlements are charged by actual elapsed minutes"
+    },
+    {
+      "ok": true,
+      "message": "a concluded mandate cannot be dispatched again"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant at_most_one_active_dispatch holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant at_most_one_unreported_open_dispatch holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant every_dispatch_reserved_the_cap holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant every_settled_dispatch_charged_actual_minutes holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant no_charge_without_settlement holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant charged_minutes_within_cap holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant charges_sum_to_mandate_reports holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant reproduced_has_two_distinct_schools holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant all_counted_reports_matched_baseline holds"
+    },
+    {
+      "ok": true,
+      "message": "trace invariant completed_mandate_retains_conclusion_and_basis holds"
+    },
+    {
+      "ok": true,
+      "message": "mandate trace all_passed"
+    },
+    {
+      "ok": true,
+      "message": "trace records the conclusion event"
+    },
+    {
+      "ok": true,
+      "message": "conclusion is tied to a still-valid board at this point"
+    },
+    {
+      "ok": true,
+      "message": "first school report is counted"
+    },
+    {
+      "ok": true,
+      "message": "a second matching report from the same school does not conclude reproduced"
+    },
+    {
+      "ok": true,
+      "message": "same-school duplicate is accepted and charged but not counted"
+    },
+    {
+      "ok": true,
+      "message": "a second distinct school then concludes reproduced"
+    },
+    {
+      "ok": true,
+      "message": "one differing target concludes not reproduced"
+    },
+    {
+      "ok": true,
+      "message": "not-reproduced conclusion retained"
+    },
+    {
+      "ok": true,
+      "message": "conclusion records the differing target IDs"
+    },
+    {
+      "ok": true,
+      "message": "mismatch is recorded on the report"
+    },
+    {
+      "ok": true,
+      "message": "mismatch settlement is charged"
+    },
+    {
+      "ok": true,
+      "message": "lost dispatch holds its reservation past its deadline"
+    },
+    {
+      "ok": true,
+      "message": "before expiry the reservation is not yet marked expired"
+    },
+    {
+      "ok": true,
+      "message": "expired unreported dispatch is still reserved and flagged"
+    },
+    {
+      "ok": true,
+      "message": "re-dispatch reserves a second cap while the old one remains held"
+    },
+    {
+      "ok": true,
+      "message": "re-dispatch goes to another lab after the deadline"
+    },
+    {
+      "ok": true,
+      "message": "one on-time school match is not enough"
+    },
+    {
+      "ok": true,
+      "message": "late report is flagged late"
+    },
+    {
+      "ok": true,
+      "message": "late prediction is not usable for the conclusion"
+    },
+    {
+      "ok": true,
+      "message": "late report records the reason"
+    },
+    {
+      "ok": true,
+      "message": "late report is still charged against the original dispatch"
+    },
+    {
+      "ok": true,
+      "message": "late report releases the original reservation"
+    },
+    {
+      "ok": true,
+      "message": "both lost/replacement dispatches are settled"
+    },
+    {
+      "ok": true,
+      "message": "both the late and the timely settlement are charged"
+    },
+    {
+      "ok": true,
+      "message": "late prediction does not change the mandate conclusion"
+    },
+    {
+      "ok": true,
+      "message": "late report did not replace the new dispatch"
+    },
+    {
+      "ok": true,
+      "message": "late report is retained in history"
+    },
+    {
+      "ok": true,
+      "message": "reliable lab redispatch can still conclude reproduced"
+    },
+    {
+      "ok": true,
+      "message": "trace confirms the expired and replacement dispatches never overlapped live"
+    },
+    {
+      "ok": true,
+      "message": "budget cannot be set below already spent minutes"
+    },
+    {
+      "ok": true,
+      "message": "insufficient remaining budget blocks dispatch"
+    },
+    {
+      "ok": true,
+      "message": "blocked dispatch reports available and required minutes"
+    },
+    {
+      "ok": true,
+      "message": "a refused dispatch leaves accounting untouched"
+    },
+    {
+      "ok": true,
+      "message": "budget refusal does not consume the mandate"
+    },
+    {
+      "ok": true,
+      "message": "exactly one concurrent dispatch wins"
+    },
+    {
+      "ok": true,
+      "message": "all other concurrent dispatches see one live dispatch"
+    },
+    {
+      "ok": true,
+      "message": "database has exactly one open dispatch"
+    },
+    {
+      "ok": true,
+      "message": "outstanding reservations reduce available minutes"
+    },
+    {
+      "ok": true,
+      "message": "a budget-refused mandate can be dispatched once head-room returns"
+    },
+    {
+      "ok": true,
+      "message": "recovered dispatch adds exactly its cap to the reservation"
+    },
+    {
+      "ok": true,
+      "message": "server restarted against the same database"
+    },
+    {
+      "ok": true,
+      "message": "budget state survives the restart"
+    },
+    {
+      "ok": true,
+      "message": "completed conclusion survives the restart"
+    },
+    {
+      "ok": true,
+      "message": "open dispatch survives the restart"
+    },
+    {
+      "ok": true,
+      "message": "an old dispatch can be settled after restart"
+    },
+    {
+      "ok": true,
+      "message": "post-restart settlement leaves other reservations intact"
+    },
+    {
+      "ok": true,
+      "message": "post-restart settlement updates persisted accounting"
+    },
+    {
+      "ok": true,
+      "message": "one matching school report remains pending after restart"
+    },
+    {
+      "ok": true,
+      "message": "idempotent create still resolves after restart"
+    },
+    {
+      "ok": true,
+      "message": "basis board is invalidated"
+    },
+    {
+      "ok": true,
+      "message": "invalidation leaves the old ranking unchanged"
+    },
+    {
+      "ok": true,
+      "message": "an invalidated board cannot open new mandates"
+    },
+    {
+      "ok": true,
+      "message": "an invalidated board cannot accept a new dispatch"
+    },
+    {
+      "ok": true,
+      "message": "the receiving lab can see that the board is now invalidated"
+    },
+    {
+      "ok": true,
+      "message": "new prediction after invalidation is not adopted"
+    },
+    {
+      "ok": true,
+      "message": "post-invalidation prediction records why it is ignored"
+    },
+    {
+      "ok": true,
+      "message": "machine-time settlement is still accepted after invalidation"
+    },
+    {
+      "ok": true,
+      "message": "mandate shows the board it used is invalidated"
+    },
+    {
+      "ok": true,
+      "message": "ignored post-invalidation prediction does not conclude the mandate"
+    },
+    {
+      "ok": true,
+      "message": "completed conclusion and its basis are retained after invalidation"
+    },
+    {
+      "ok": true,
+      "message": "completed mandate visibly references the now-invalidated board"
+    },
+    {
+      "ok": true,
+      "message": "completed-mandate trace stays coherent after invalidation"
+    },
+    {
+      "ok": true,
+      "message": "lab listing never exposes the reference prediction"
+    },
+    {
+      "ok": true,
+      "message": "no target team reference leaks through any lab dispatch"
+    },
+    {
+      "ok": true,
+      "message": "organizer alone retains the comparison basis"
+    },
+    {
+      "ok": true,
+      "message": "conclusions retain their basis"
+    },
+    {
+      "ok": true,
+      "message": "organizer can list every dispatch for budget tracing"
+    },
+    {
+      "ok": true,
+      "message": "organizer can trace one dispatch to its charge"
+    },
+    {
+      "ok": true,
+      "message": "organizer reports view is filterable by mandate"
+    }
+  ]
+}
