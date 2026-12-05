@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rs-challenge-backend"
+version = "1.0.0"
+description = "Reproducible HTTP backend for a remote-sensing teaching challenge with blind-test intersections and makeup boards"
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "RS Teaching Alliance" }]
+dependencies = []
+
+[project.scripts]
+rs-challenge-server = "rs_challenge.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

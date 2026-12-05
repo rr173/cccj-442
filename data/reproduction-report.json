@@ -1,0 +1,608 @@
+{
+  "generated_at": "2026-12-05T12:03:09.399421Z",
+  "passed_checks": 144,
+  "round_id": "round-2026-remote-sensing",
+  "old_board_id": "board_983122a7b05e47c0",
+  "makeup_round_id": "round_e2b14a902e8d4582",
+  "makeup_board_id": "board_e1be39ef1a0848d6",
+  "old_common_sample_ids": [
+    "S1",
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "makeup_common_sample_ids": [
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "trace_checks": {
+    "old_board_retained_and_invalidated": true,
+    "old_scores_remain_snapshot": true,
+    "makeup_round_linked_to_old_board": true,
+    "makeup_eligibility_exactly_old_submitters": true,
+    "makeup_board_linked_to_old_board": true,
+    "makeup_teams_match_eligibility": true,
+    "submission_ids_disjoint": true,
+    "old_board_points_to_replacement": true,
+    "all_passed": true
+  },
+  "checks": [
+    {
+      "ok": true,
+      "message": "GET /health returns ok"
+    },
+    {
+      "ok": true,
+      "message": "server uses UTC ISO timestamps"
+    },
+    {
+      "ok": true,
+      "message": "created fixed team team-alpha"
+    },
+    {
+      "ok": true,
+      "message": "team team-alpha token is usable"
+    },
+    {
+      "ok": true,
+      "message": "created fixed team team-bravo"
+    },
+    {
+      "ok": true,
+      "message": "team team-bravo token is usable"
+    },
+    {
+      "ok": true,
+      "message": "created fixed team team-charlie"
+    },
+    {
+      "ok": true,
+      "message": "team team-charlie token is usable"
+    },
+    {
+      "ok": true,
+      "message": "created fixed team team-delta"
+    },
+    {
+      "ok": true,
+      "message": "team team-delta token is usable"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/teams rejected with 401/ADMIN_AUTH_REQUIRED"
+    },
+    {
+      "ok": true,
+      "message": "admin created and published the round"
+    },
+    {
+      "ok": true,
+      "message": "all teams receive the identical ordered manifest"
+    },
+    {
+      "ok": true,
+      "message": "round starts open for predictions"
+    },
+    {
+      "ok": true,
+      "message": "manifest endpoint matches"
+    },
+    {
+      "ok": true,
+      "message": "public materials endpoint works"
+    },
+    {
+      "ok": true,
+      "message": "training samples and public feature fields are available"
+    },
+    {
+      "ok": true,
+      "message": "training labels are public while target test labels are not included"
+    },
+    {
+      "ok": true,
+      "message": "public materials response contains none of the published target sample IDs"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
+    },
+    {
+      "ok": true,
+      "message": "missing ID is reported exactly"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
+    },
+    {
+      "ok": true,
+      "message": "extra ID is rejected"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
+    },
+    {
+      "ok": true,
+      "message": "duplicate list ID is rejected"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 400/PREDICTION_LABEL_ILLEGAL"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 401/INVALID_TEAM_TOKEN"
+    },
+    {
+      "ok": true,
+      "message": "rejected submissions created no current prediction/opportunity"
+    },
+    {
+      "ok": true,
+      "message": "Alpha's first valid prediction accepted"
+    },
+    {
+      "ok": true,
+      "message": "Bravo's valid prediction accepted"
+    },
+    {
+      "ok": true,
+      "message": "Charlie's initial prediction accepted"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
+    },
+    {
+      "ok": true,
+      "message": "invalid update does not replace the last valid prediction"
+    },
+    {
+      "ok": true,
+      "message": "Charlie's intact prediction is retrievable"
+    },
+    {
+      "ok": true,
+      "message": "Charlie may change prediction before freeze; new version is current"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round-2026-remote-sensing/predictions rejected with 400/PREDICTION_LABEL_ILLEGAL"
+    },
+    {
+      "ok": true,
+      "message": "Alpha's rejected later change did not mutate the current submission"
+    },
+    {
+      "ok": true,
+      "message": "non-submitting Delta files report"
+    },
+    {
+      "ok": true,
+      "message": "Alpha reports exposure to S7/S8"
+    },
+    {
+      "ok": true,
+      "message": "Bravo reports exposure to S6"
+    },
+    {
+      "ok": true,
+      "message": "admin corrects S5 attribution to training"
+    },
+    {
+      "ok": true,
+      "message": "attribution history records old and new ownership"
+    },
+    {
+      "ok": true,
+      "message": "freeze creates an immutable board version"
+    },
+    {
+      "ok": true,
+      "message": "frozen board is locked but not yet public"
+    },
+    {
+      "ok": true,
+      "message": "common blind intersection ignores non-submitter report and applies reports/correction"
+    },
+    {
+      "ok": true,
+      "message": "ranking uses correct count then submission time then team ID"
+    },
+    {
+      "ok": true,
+      "message": "Alpha's earlier effective submission wins the 3-correct tie"
+    },
+    {
+      "ok": true,
+      "message": "Charlie is after Bravo and has fewer correct"
+    },
+    {
+      "ok": true,
+      "message": "only on-time valid submitters enter the intersection"
+    },
+    {
+      "ok": true,
+      "message": "non-submitting Delta does not participate in sample intersection"
+    },
+    {
+      "ok": true,
+      "message": "Alpha's personal eligible set excludes corrected S5 and its own reported S7/S8, but not Bravo-reported S6"
+    },
+    {
+      "ok": true,
+      "message": "Bravo's personal eligible set excludes reported S6 and corrected S5"
+    },
+    {
+      "ok": true,
+      "message": "unpublished board is not exposed to teams"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_983122a7b05e47c0/my-result rejected with 403/BOARD_NOT_PUBLIC"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_983122a7b05e47c0/labels rejected with 403/LABELS_SEALED"
+    },
+    {
+      "ok": true,
+      "message": "evaluator can always read true labels through admin API"
+    },
+    {
+      "ok": true,
+      "message": "original board is published"
+    },
+    {
+      "ok": true,
+      "message": "public ranking is available without authentication"
+    },
+    {
+      "ok": true,
+      "message": "public ranking matches frozen calculation"
+    },
+    {
+      "ok": true,
+      "message": "other teams' predictions are not in public ranking"
+    },
+    {
+      "ok": true,
+      "message": "Alpha can read own result after publication"
+    },
+    {
+      "ok": true,
+      "message": "Alpha rank is 1"
+    },
+    {
+      "ok": true,
+      "message": "Alpha correct count is 3"
+    },
+    {
+      "ok": true,
+      "message": "team sees its exact locked prediction"
+    },
+    {
+      "ok": true,
+      "message": "team result does not expose per-sample correctness before label unseal"
+    },
+    {
+      "ok": true,
+      "message": "team can see the scored common sample scope"
+    },
+    {
+      "ok": true,
+      "message": "admin board view includes evaluator scoring detail"
+    },
+    {
+      "ok": true,
+      "message": "Alpha evaluator score detail is exact"
+    },
+    {
+      "ok": true,
+      "message": "Alpha evaluator incorrect IDs are exact"
+    },
+    {
+      "ok": true,
+      "message": "Bravo evaluator score detail is exact"
+    },
+    {
+      "ok": true,
+      "message": "Charlie evaluator score detail is exact"
+    },
+    {
+      "ok": true,
+      "message": "Bravo team view shows aggregate count only"
+    },
+    {
+      "ok": true,
+      "message": "Charlie team view shows aggregate count only"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_983122a7b05e47c0/my-result rejected with 404/TEAM_NOT_ON_BOARD"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_983122a7b05e47c0/labels rejected with 403/LABELS_SEALED"
+    },
+    {
+      "ok": true,
+      "message": "evaluator explicitly unseals labels"
+    },
+    {
+      "ok": true,
+      "message": "teams can read true labels only after explicit unseal"
+    },
+    {
+      "ok": true,
+      "message": "admin invalidates published board and arranges makeup"
+    },
+    {
+      "ok": true,
+      "message": "old public board is retained with invalidated status"
+    },
+    {
+      "ok": true,
+      "message": "invalidation timestamp/reason stored"
+    },
+    {
+      "ok": true,
+      "message": "makeup eligibility is exactly old-board submitters in rank order; Delta excluded"
+    },
+    {
+      "ok": true,
+      "message": "makeup round is explicitly linked to the old board version"
+    },
+    {
+      "ok": true,
+      "message": "makeup uses the same published target numbering list"
+    },
+    {
+      "ok": true,
+      "message": "old board remains publicly retrievable but marked invalid"
+    },
+    {
+      "ok": true,
+      "message": "invalidated old ranking is preserved unchanged"
+    },
+    {
+      "ok": true,
+      "message": "leaked S1 is marked public globally"
+    },
+    {
+      "ok": true,
+      "message": "Alpha's prior exposure facts are inherited by the makeup round"
+    },
+    {
+      "ok": true,
+      "message": "Bravo's prior exposure fact is inherited"
+    },
+    {
+      "ok": true,
+      "message": "reports from old non-submitters are not copied into makeup eligibility"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round_e2b14a902e8d4582/predictions rejected with 403/NOT_MAKEUP_ELIGIBLE"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round_e2b14a902e8d4582/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
+    },
+    {
+      "ok": true,
+      "message": "Alpha's one fresh makeup prediction accepted"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round_e2b14a902e8d4582/predictions rejected with 409/MAKEUP_SUBMISSION_ALREADY_ACCEPTED"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/rounds/round_e2b14a902e8d4582/predictions rejected with 400/PREDICTION_LABEL_ILLEGAL"
+    },
+    {
+      "ok": true,
+      "message": "second/invalid makeup attempts never replace the unique valid makeup prediction"
+    },
+    {
+      "ok": true,
+      "message": "Bravo's fresh makeup prediction accepted"
+    },
+    {
+      "ok": true,
+      "message": "Charlie's fresh makeup prediction accepted"
+    },
+    {
+      "ok": true,
+      "message": "makeup freeze creates a separate board version"
+    },
+    {
+      "ok": true,
+      "message": "new board is typed makeup"
+    },
+    {
+      "ok": true,
+      "message": "makeup board points to the exact old board version"
+    },
+    {
+      "ok": true,
+      "message": "makeup uses the new blind intersection after leak correction and inherited reports"
+    },
+    {
+      "ok": true,
+      "message": "makeup scores are independently computed on new common samples"
+    },
+    {
+      "ok": true,
+      "message": "Bravo precedes Charlie in the 2-correct tie by earlier makeup submission time"
+    },
+    {
+      "ok": true,
+      "message": "makeup board scores reference only the three new makeup submissions"
+    },
+    {
+      "ok": true,
+      "message": "old submission IDs are never used as makeup submissions"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_e1be39ef1a0848d6/my-result rejected with 403/BOARD_NOT_PUBLIC"
+    },
+    {
+      "ok": true,
+      "message": "makeup board is published"
+    },
+    {
+      "ok": true,
+      "message": "public makeup ranking is correct"
+    },
+    {
+      "ok": true,
+      "message": "Alpha sees its unique makeup prediction"
+    },
+    {
+      "ok": true,
+      "message": "Alpha aggregate makeup correct count is 3"
+    },
+    {
+      "ok": true,
+      "message": "makeup team result also withholds per-sample label feedback"
+    },
+    {
+      "ok": true,
+      "message": "Alpha is correct on all three makeup common samples in evaluator detail"
+    },
+    {
+      "ok": true,
+      "message": "Bravo makeup evaluator score details exact"
+    },
+    {
+      "ok": true,
+      "message": "Bravo's S2 makeup error is recorded for evaluators"
+    },
+    {
+      "ok": true,
+      "message": "Charlie makeup evaluator score details exact"
+    },
+    {
+      "ok": true,
+      "message": "Bravo team makeup view shows aggregate count only"
+    },
+    {
+      "ok": true,
+      "message": "Charlie team makeup view shows aggregate count only"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_e1be39ef1a0848d6/my-result rejected with 404/TEAM_NOT_ON_BOARD"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/boards/board_e1be39ef1a0848d6/labels rejected with 403/LABELS_SEALED"
+    },
+    {
+      "ok": true,
+      "message": "makeup labels remain sealed until explicit unseal"
+    },
+    {
+      "ok": true,
+      "message": "old board is still marked invalid"
+    },
+    {
+      "ok": true,
+      "message": "old board points to the published replacement makeup board"
+    },
+    {
+      "ok": true,
+      "message": "old public ranking values did not change after later corrections/new grading"
+    },
+    {
+      "ok": true,
+      "message": "old team result remains available under the invalidated version"
+    },
+    {
+      "ok": true,
+      "message": "old board still shows Alpha's original locked prediction, not makeup prediction"
+    },
+    {
+      "ok": true,
+      "message": "old team aggregate result remains available without leaking per-sample labels"
+    },
+    {
+      "ok": true,
+      "message": "old evaluator score snapshot remains traceable"
+    },
+    {
+      "ok": true,
+      "message": "old board trace endpoint works"
+    },
+    {
+      "ok": true,
+      "message": "automated old-board -> makeup chain checks all pass"
+    },
+    {
+      "ok": true,
+      "message": "trace links makeup round"
+    },
+    {
+      "ok": true,
+      "message": "trace links replacement board"
+    },
+    {
+      "ok": true,
+      "message": "trace root is the invalidated old board"
+    },
+    {
+      "ok": true,
+      "message": "trace verifies makeup eligibility equals old board submitters"
+    },
+    {
+      "ok": true,
+      "message": "trace verifies old and makeup submission IDs are disjoint"
+    },
+    {
+      "ok": true,
+      "message": "makeup board reverse trace to old board passes"
+    },
+    {
+      "ok": true,
+      "message": "makeup board reverse-links to source old board"
+    },
+    {
+      "ok": true,
+      "message": "trace old submission IDs match accepted original submissions"
+    },
+    {
+      "ok": true,
+      "message": "trace new submission IDs match accepted makeup submissions"
+    },
+    {
+      "ok": true,
+      "message": "no submission identity crosses versions"
+    },
+    {
+      "ok": true,
+      "message": "freeze records an empty common intersection as blocked"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/boards/board_993776af727e4eb5/publish rejected with 409/COMMON_SAMPLES_EMPTY"
+    },
+    {
+      "ok": true,
+      "message": "blocked empty board is not public"
+    },
+    {
+      "ok": true,
+      "message": "freeze records a round with no valid submissions"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/boards/board_7016b5e1ffa64af2/publish rejected with 409/NO_QUALIFYING_SUBMISSIONS"
+    }
+  ]
+}

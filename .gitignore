@@ -1,0 +1,9 @@
+# Runtime databases and Python caches
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
