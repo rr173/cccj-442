@@ -1,0 +1,502 @@
+{
+  "total_checks": 124,
+  "passed": 124,
+  "checks": [
+    {
+      "ok": true,
+      "message": "POST /api/admin/teams succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/teams succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/teams succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "seven items registered"
+    },
+    {
+      "ok": true,
+      "message": "all registered items start in the room"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/equipment returns 401"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/equipment error code is ADMIN_AUTH_REQUIRED"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/holdings returns 401"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/holdings error code is INVALID_TEAM_TOKEN"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/holdings returns 401"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/holdings error code is AUTHENTICATION_REQUIRED"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/containers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/containers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/pack returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/pack error code is CONTAINER_CYCLE"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/equipment/LENS-2 succeeds"
+    },
+    {
+      "ok": true,
+      "message": "packed equipment stays with the room"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/pack returns 403"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/pack error code is NOT_YOUR_CUSTODY"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/containers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/inventory/containers/team-a-bag succeeds"
+    },
+    {
+      "ok": true,
+      "message": "team container is held by the team"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers error code is NOT_TOP_LEVEL"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers returns 404"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers error code is TEAM_NOT_FOUND"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "handover starts pending"
+    },
+    {
+      "ok": true,
+      "message": "manifest captures the whole nested package"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/inventory/holdings succeeds"
+    },
+    {
+      "ok": true,
+      "message": "custody stays with the room before confirmation"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-batt/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm returns 403"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm error code is NOT_DESIGNATED_RECEIVER"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm error code is CHECK_MANIFEST_MISMATCH"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/unpack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm error code is HANDOVER_STALE"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-1/confirm error code is HANDOVER_STALE"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/inventory/handovers/hv-1 succeeds"
+    },
+    {
+      "ok": true,
+      "message": "the handover stays invalid even after restoring the shape"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/containers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/pack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/unpack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-2/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "the receipt lists the nested boxes/bags"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-2/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "retrying a confirmed handover returns the same receipt"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/inventory/holdings succeeds"
+    },
+    {
+      "ok": true,
+      "message": "team-a now holds four items"
+    },
+    {
+      "ok": true,
+      "message": "team-a sees its package and own bag"
+    },
+    {
+      "ok": true,
+      "message": "nested inner bag transferred too"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/receipts/receipt_a9aee8f542aa4f24/loan-status succeeds"
+    },
+    {
+      "ok": true,
+      "message": "the room receipt is the loan credential"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-3/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/receipts/receipt_a9aee8f542aa4f24/loan-status succeeds"
+    },
+    {
+      "ok": true,
+      "message": "team-to-team transfer keeps the original loan but updates holder"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/unpack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-ret-1/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/receipts/receipt_a9aee8f542aa4f24/loan-status succeeds"
+    },
+    {
+      "ok": true,
+      "message": "only COL-1 is checked off"
+    },
+    {
+      "ok": true,
+      "message": "the other serials remain outstanding"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/returns returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/returns error code is EQUIPMENT_NOT_IN_ROOM"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/recalls succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/equipment/LENS-1 succeeds"
+    },
+    {
+      "ok": true,
+      "message": "recall follows the equipment to its current holder"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/inventory/holdings succeeds"
+    },
+    {
+      "ok": true,
+      "message": "team-c sees the recalled item it must return"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/unpack succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-block/confirm returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-block/confirm error code is RECALL_BLOCKS_HANDOVER"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-free/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-ret-lens/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-lend-lens/confirm returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-lend-lens/confirm error code is RECALL_BLOCKS_HANDOVER"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/recalls succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/recalls/rec-1/release succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-lend-lens/confirm returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/inventory/handovers/hv-lend-lens/confirm error code is RECALL_BLOCKS_HANDOVER"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/recalls/rec-2/release succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers/hv-lend-lens/confirm succeeds"
+    },
+    {
+      "ok": true,
+      "message": "re-lending creates a new receipt/loan, not the old one"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/receipts/receipt_db2933eab792429d/loan-status succeeds"
+    },
+    {
+      "ok": true,
+      "message": "the new loan only tracks the re-lent serial"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/receipts/receipt_a9aee8f542aa4f24/loan-status succeeds"
+    },
+    {
+      "ok": true,
+      "message": "the original receipt keeps LENS-1 as returned"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/equipment succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "the recall always commits"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/equipment/BATT-RACE succeeds"
+    },
+    {
+      "ok": true,
+      "message": "recall first: confirmation blocked"
+    },
+    {
+      "ok": true,
+      "message": "recall first: item stays in the room"
+    },
+    {
+      "ok": true,
+      "message": "exactly one complete state, no mix"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/inventory/handovers succeeds"
+    },
+    {
+      "ok": true,
+      "message": "a pending handover survives restart"
+    },
+    {
+      "ok": true,
+      "message": "the pending handover confirms after restart"
+    },
+    {
+      "ok": true,
+      "message": "an old receipt is still queryable after restart"
+    },
+    {
+      "ok": true,
+      "message": "loan ledger survives restart"
+    },
+    {
+      "ok": true,
+      "message": "holdings read returns a complete forest after restart"
+    }
+  ]
+}

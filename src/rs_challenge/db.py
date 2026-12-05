@@ -382,6 +382,128 @@ CREATE TABLE IF NOT EXISTS defense_event_log (
 );
 CREATE INDEX IF NOT EXISTS ix_defense_log_event
     ON defense_event_log(event_id, created_at);
+
+-- --------------------------------------------------------------------------
+-- Equipment custody, handover and recall (器材交接与召回).
+--
+-- Every piece of equipment has a globally unique serial number and starts in
+-- the equipment room (custodian = 'room').  Both the room and a team may
+-- create numbered boxes/bags (containers), nest them inside their own
+-- custody and repack items they hold.  A handover moves exactly one top-level
+-- package (a container with no parent) or one loose item (equipment with no
+-- container); the receiver confirms against the recorded serial manifest.
+-- A room->team confirmation doubles as a loan credential (one open loan row
+-- per serial, keyed to the receipt).  Recalls follow individual equipment and
+-- only block outbound handovers that would move a recalled item away from the
+-- room.  Pending handovers are eagerly invalidated when their objects move or
+-- their packing changes, so restoring the original shape never revives them.
+-- Everything is persisted in SQLite and survives a restart.
+-- --------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS eq_equipment (
+    serial_no     TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL,
+    name          TEXT NOT NULL,
+    custodian     TEXT NOT NULL,
+    container_id  TEXT,
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_eq_equipment_custodian
+    ON eq_equipment(custodian);
+CREATE INDEX IF NOT EXISTS ix_eq_equipment_container
+    ON eq_equipment(container_id);
+
+CREATE TABLE IF NOT EXISTS eq_containers (
+    container_id  TEXT PRIMARY KEY,
+    name          TEXT NOT NULL,
+    custodian     TEXT NOT NULL,
+    parent_id     TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_eq_containers_custodian
+    ON eq_containers(custodian);
+CREATE INDEX IF NOT EXISTS ix_eq_containers_parent
+    ON eq_containers(parent_id);
+
+CREATE TABLE IF NOT EXISTS eq_handovers (
+    handover_id            TEXT PRIMARY KEY,
+    root_kind              TEXT NOT NULL CHECK (root_kind IN ('equipment', 'container')),
+    root_id                TEXT NOT NULL,
+    from_custodian         TEXT NOT NULL,
+    to_custodian           TEXT NOT NULL,
+    status                 TEXT NOT NULL DEFAULT 'pending'
+                               CHECK (status IN ('pending', 'confirmed', 'invalid')),
+    manifest_serials_json  TEXT NOT NULL,
+    container_ids_json     TEXT NOT NULL,
+    fingerprint_json       TEXT NOT NULL,
+    note                   TEXT,
+    created_at             TEXT NOT NULL,
+    confirmed_at           TEXT,
+    invalidated_reason     TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_eq_handovers_from ON eq_handovers(from_custodian, created_at);
+CREATE INDEX IF NOT EXISTS ix_eq_handovers_to ON eq_handovers(to_custodian, created_at);
+CREATE INDEX IF NOT EXISTS ix_eq_handovers_status ON eq_handovers(status);
+
+CREATE TABLE IF NOT EXISTS eq_receipts (
+    receipt_id             TEXT PRIMARY KEY,
+    handover_id            TEXT NOT NULL UNIQUE,
+    root_kind              TEXT NOT NULL,
+    root_id                TEXT NOT NULL,
+    from_custodian         TEXT NOT NULL,
+    to_custodian           TEXT NOT NULL,
+    manifest_serials_json  TEXT NOT NULL,
+    container_ids_json     TEXT NOT NULL,
+    checked_serials_json   TEXT NOT NULL,
+    note                   TEXT,
+    created_at             TEXT NOT NULL,
+    confirmed_at           TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_eq_receipts_from ON eq_receipts(from_custodian, confirmed_at);
+CREATE INDEX IF NOT EXISTS ix_eq_receipts_to ON eq_receipts(to_custodian, confirmed_at);
+
+CREATE TABLE IF NOT EXISTS eq_loans (
+    loan_id            TEXT PRIMARY KEY,
+    serial_no          TEXT NOT NULL,
+    receipt_id         TEXT NOT NULL REFERENCES eq_receipts(receipt_id),
+    from_custodian     TEXT NOT NULL,
+    team_id            TEXT NOT NULL,
+    status             TEXT NOT NULL DEFAULT 'out'
+                           CHECK (status IN ('out', 'returned')),
+    loaned_at          TEXT NOT NULL,
+    returned_at        TEXT,
+    return_receipt_id  TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_eq_loan_open
+    ON eq_loans(serial_no) WHERE status = 'out';
+CREATE INDEX IF NOT EXISTS ix_eq_loans_receipt ON eq_loans(receipt_id);
+CREATE INDEX IF NOT EXISTS ix_eq_loans_team ON eq_loans(team_id, status);
+
+CREATE TABLE IF NOT EXISTS eq_recalls (
+    recall_id     TEXT PRIMARY KEY,
+    serial_no     TEXT NOT NULL,
+    reason        TEXT,
+    status        TEXT NOT NULL DEFAULT 'active'
+                     CHECK (status IN ('active', 'released')),
+    created_by    TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    released_at   TEXT,
+    released_by   TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_eq_recalls_equipment
+    ON eq_recalls(serial_no, status);
+CREATE INDEX IF NOT EXISTS ix_eq_recalls_active
+    ON eq_recalls(status, created_at);
+
+CREATE TABLE IF NOT EXISTS eq_events (
+    event_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_type   TEXT NOT NULL,
+    actor_id     TEXT,
+    payload_json TEXT,
+    created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_eq_events_created ON eq_events(created_at, event_id);
 """
 
 

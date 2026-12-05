@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .db import json_dumps, strict_json_loads, utc_now
 from .errors import ApiError, DuplicateJsonKey
+from .custody_service import ROOM, CustodyService
 from .defense_service import DefenseService
 from .repro_service import ReproductionService
 from .service import ChallengeService
@@ -75,6 +76,29 @@ API_INDEX = {
         "admin_defense_notifications": "GET /api/admin/defense/events/{event_id}/notifications (Bearer admin token)",
         "admin_defense_log": "GET /api/admin/defense/events/{event_id}/log (Bearer admin token)",
         "team_defense_notifications": "GET /api/team/defense/notifications (Bearer team token)",
+        "equipment_register": "POST /api/admin/equipment (Bearer admin token)",
+        "equipment_list": "GET /api/admin/equipment (Bearer admin token)",
+        "equipment_detail": "GET /api/admin/equipment/{serial_no} (Bearer admin token)",
+        "recall_register": "POST /api/admin/recalls (Bearer admin token)",
+        "recall_release": "POST /api/admin/recalls/{recall_id}/release (Bearer admin token)",
+        "recall_list": "GET /api/admin/recalls?serial_no=&active_only= (Bearer admin token)",
+        "loan_list": "GET /api/admin/loans?receipt_id= (Bearer admin token)",
+        "loan_receipt_status": "GET /api/admin/receipts/{receipt_id}/loan-status (Bearer admin token)",
+        "counter_return": "POST /api/admin/returns (Bearer admin token)",
+        "inventory_container_create": "POST /api/inventory/containers (Bearer admin or team token)",
+        "inventory_container_list": "GET /api/inventory/containers (Bearer admin or team token)",
+        "inventory_container_detail": "GET /api/inventory/containers/{container_id} (Bearer admin or team token)",
+        "inventory_pack": "POST /api/inventory/pack (Bearer admin or team token)",
+        "inventory_unpack": "POST /api/inventory/unpack (Bearer admin or team token)",
+        "inventory_handover_create": "POST /api/inventory/handovers (Bearer admin or team token)",
+        "inventory_handover_list": "GET /api/inventory/handovers (Bearer admin or team token)",
+        "inventory_handover_detail": "GET /api/inventory/handovers/{handover_id} (Bearer admin or team token)",
+        "inventory_handover_confirm": "POST /api/inventory/handovers/{handover_id}/confirm (Bearer designated receiver token)",
+        "inventory_receipt": "GET /api/inventory/receipts/{receipt_id} (Bearer admin or team token)",
+        "inventory_holdings": "GET /api/inventory/holdings (Bearer admin or team token)",
+        "inventory_equipment": "GET /api/inventory/equipment (Bearer admin or team token)",
+        "inventory_equipment_detail": "GET /api/inventory/equipment/{serial_no} (Bearer admin or team token)",
+        "inventory_log": "GET /api/inventory/events (Bearer admin token)",
     },
 }
 
@@ -118,6 +142,7 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
     service: ChallengeService
     repro: ReproductionService
     defense: DefenseService
+    custody: CustodyService
 
     server_version = "RSChallenge/1.0"
     sys_version = ""
@@ -332,6 +357,144 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
                     return 200, self.defense.event_log(event_id)
         return None
 
+    # --------------------------------------------------------------- custody
+
+    def _custody_route(
+        self, method: str, p: list[str], q: dict[str, list[str]]
+    ) -> tuple[int, Any] | None:
+        """Equipment custody, packing, handover, loan and recall endpoints.
+
+        Returns ``None`` when the path is not part of this sub-router.  The
+        administrator token resolves to the equipment room (``room``) while a
+        team token resolves to that team, so the same inventory routes serve
+        both sides.  A few organizer-only operations stay under
+        ``/api/admin/...``.
+        """
+        if len(p) < 2 or p[0] != "api":
+            return None
+
+        # ---- organizer-only equipment room administration -----------------
+        if p[1] == "admin":
+            if method == "POST" and p == ["api", "admin", "equipment"]:
+                return 201, {"equipment": self.custody.register_equipment(
+                    self._bearer_token(), self._read_json())}
+            if method == "GET" and p == ["api", "admin", "equipment"]:
+                custodian = q.get("custodian", [None])[0]
+                return 200, {"equipment": self.custody.list_equipment(custodian)}
+            if len(p) == 4 and p[2] == "equipment" and method == "GET":
+                return 200, {"equipment": self.custody.equipment_detail(p[3])}
+
+            if method == "POST" and p == ["api", "admin", "recalls"]:
+                return 201, {"recall": self.custody.register_recall(
+                    self._bearer_token(), self._read_json())}
+            if method == "GET" and p == ["api", "admin", "recalls"]:
+                serial_no = q.get("serial_no", [None])[0]
+                active_only = q.get("active_only", ["false"])[0] == "true"
+                return 200, {"recalls": self.custody.list_recalls(
+                    serial_no, active_only=active_only)}
+            if (len(p) == 5 and p[2] == "recalls" and p[4] == "release"
+                    and method == "POST"):
+                return 200, {"recall": self.custody.release_recall(
+                    self._bearer_token(), p[3])}
+
+            if method == "GET" and p == ["api", "admin", "loans"]:
+                receipt_id = q.get("receipt_id", [None])[0]
+                return 200, {"loans": self.custody.list_loans(receipt_id=receipt_id)}
+            if (len(p) == 5 and p[2] == "receipts" and p[4] == "loan-status"
+                    and method == "GET"):
+                return 200, self.custody.loan_status_for_receipt(p[3])
+            if method == "POST" and p == ["api", "admin", "returns"]:
+                return 201, self.custody.register_return(
+                    self._bearer_token(), self._read_json())
+            if method == "GET" and p == ["api", "admin", "inventory-events"]:
+                self._require_admin()
+                limit = int(q.get("limit", ["200"])[0])
+                return 200, self.custody.event_log(limit)
+            return None
+
+        # ---- shared room/team inventory operations ------------------------
+        if p[1] != "inventory":
+            return None
+
+        # The actor is resolved per request (room for admin token, team for a
+        # team token); an unknown/missing token raises a 401 inside the service.
+        actor = self.custody._resolve_actor(self._bearer_token())
+
+        if p == ["api", "inventory", "holdings"] and method == "GET":
+            return 200, self.custody.holdings(actor)
+
+        if p == ["api", "inventory", "equipment"] and method == "GET":
+            return 200, {
+                "custodian": actor,
+                "equipment": self.custody.list_equipment(actor),
+            }
+        if len(p) == 4 and p[2] == "equipment" and method == "GET":
+            detail = self.custody.equipment_detail(p[3])
+            if detail["custodian"] != actor and actor != ROOM:
+                raise ApiError(
+                    403, "NOT_YOUR_CUSTODY",
+                    "you can only inspect equipment you currently keep",
+                )
+            return 200, {"equipment": detail}
+
+        if p == ["api", "inventory", "containers"]:
+            if method == "POST":
+                return 201, {"container": self.custody.create_container(
+                    self._bearer_token(), self._read_json())}
+            if method == "GET":
+                return 200, {
+                    "custodian": actor,
+                    "containers": self.custody.list_containers(actor),
+                }
+        if len(p) == 4 and p[2] == "containers" and method == "GET":
+            container = self.custody.get_container(p[3])
+            if container["custodian"] != actor and actor != ROOM:
+                raise ApiError(
+                    403, "NOT_YOUR_CUSTODY",
+                    "you can only inspect containers you currently keep",
+                )
+            return 200, {"container": container}
+
+        if p == ["api", "inventory", "pack"] and method == "POST":
+            return 200, {"packed": self.custody.pack(
+                self._bearer_token(), self._read_json())}
+        if p == ["api", "inventory", "unpack"] and method == "POST":
+            return 200, {"unpacked": self.custody.unpack(
+                self._bearer_token(), self._read_json())}
+
+        if p == ["api", "inventory", "handovers"]:
+            if method == "POST":
+                return 201, {"handover": self.custody.create_handover(
+                    self._bearer_token(), self._read_json())}
+            if method == "GET":
+                # Teams only see their own handovers; the room sees all of them.
+                scope = None if actor == ROOM else actor
+                return 200, {"handovers": self.custody.list_handovers(scope)}
+        if len(p) == 4 and p[2] == "handovers" and method == "GET":
+            handover = self.custody.get_handover(p[3])
+            if actor != ROOM and handover["from_custodian"] != actor \
+                    and handover["to_custodian"] != actor:
+                raise ApiError(
+                    403, "NOT_A_HANDOVER_PARTY",
+                    "only the releasing or receiving party can read this handover",
+                )
+            return 200, {"handover": handover}
+        if (len(p) == 5 and p[2] == "handovers" and p[4] == "confirm"
+                and method == "POST"):
+            return self.custody.confirm_handover(
+                self._bearer_token(), p[3], self._read_json())
+
+        if len(p) == 4 and p[2] == "receipts" and method == "GET":
+            receipt = self.custody.get_receipt(p[3])
+            if actor != ROOM and receipt["from_custodian"] != actor \
+                    and receipt["to_custodian"] != actor:
+                raise ApiError(
+                    403, "NOT_A_HANDOVER_PARTY",
+                    "only the releasing or receiving party can read this receipt",
+                )
+            return 200, {"receipt": receipt}
+        return None
+
     def do_OPTIONS(self) -> None:  # noqa: N802
         self._send_json(204, {})
 
@@ -381,6 +544,11 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
         defense = self._defense_route(method, p, q)
         if defense is not None:
             return defense
+
+        # Equipment custody, handover and recall (room + teams).
+        custody = self._custody_route(method, p, q)
+        if custody is not None:
+            return custody
 
         # Health and API index.
         if method == "GET" and p == ["health"]:
@@ -639,6 +807,7 @@ def create_server(
     service: ChallengeService | None = None,
     repro: ReproductionService | None = None,
     defense: DefenseService | None = None,
+    custody: CustodyService | None = None,
 ) -> ThreadingHTTPServer:
     """Create a configured HTTP server without starting it."""
 
@@ -649,6 +818,9 @@ def create_server(
     defense_svc = defense or DefenseService(
         db_path, admin_token=admin_token or svc.admin_token
     )
+    custody_svc = custody or CustodyService(
+        db_path, admin_token=admin_token or svc.admin_token
+    )
 
     class ConfiguredHandler(ChallengeHTTPHandler):
         pass
@@ -656,6 +828,7 @@ def create_server(
     ConfiguredHandler.service = svc  # type: ignore[attr-defined]
     ConfiguredHandler.repro = repro_svc  # type: ignore[attr-defined]
     ConfiguredHandler.defense = defense_svc  # type: ignore[attr-defined]
+    ConfiguredHandler.custody = custody_svc  # type: ignore[attr-defined]
     httpd = ThreadingHTTPServer((host, port), ConfiguredHandler)
     httpd.daemon_threads = True
     return httpd

@@ -188,7 +188,7 @@
     },
     {
       "ok": true,
-      "message": "POST /api/admin/boards/board_d10a0f482a4241d0/invalidate succeeds"
+      "message": "POST /api/admin/boards/board_ff9e325445634ca5/invalidate succeeds"
     },
     {
       "ok": true,

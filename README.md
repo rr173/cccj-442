@@ -11,6 +11,9 @@
 - 发布后发现泄漏时，旧公开榜保留并标记失效，生成以旧榜版本为依据的补赛轮；
 - 补赛资格严格等于旧榜有效提交队；每队补赛只接受一次有效新预测；旧预测不会被复制或当作补赛提交；
 - 新补赛榜与旧榜双向可追踪，并提供自动链路校验。
+- 器材室登记唯一序列号的采集器、镜头和电池，外箱/内袋可反复拆装、相套与混装；交接以顶层包件或散件为单位、接收方按序列号清单点验，回执可重放查询；
+- 器材室→队伍的交接回执即借出凭据，队间转交与混装不改变原借出项；按原回执可查已还/在外编号及当前保管方，部分归还只勾销对应项，再次借出形成新未归还项；
+- 召回跟随单件器材，整包含召回件即禁止出库或转队，但仍可拆装、转交无召回包件或把召回件归还器材室；多起召回互不影响，召回与确认并发时按先办妥的一笔判定。
 
 ## 快速复现
 
@@ -20,10 +23,13 @@
 # 端到端启动真实 HTTP 服务（临时端口 + 临时 SQLite），执行完整业务剧本和 144 项断言
 bash scripts/run_repro.sh
 
+# 器材交接与召回端到端剧本（124 项断言，含重启持久化与召回/确认竞争）
+bash scripts/run_custody.sh
+
 # 或直接运行
 PYTHONPATH=src python3 scripts/reproduce_demo.py
 
-# 单元/回归测试（其中一个测试会再次运行端到端剧本）
+# 单元/回归测试（其中三个测试会再次运行端到端剧本）
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
@@ -32,8 +38,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 - `scripts/reproduce_demo.py`：`ALL REPRODUCTION CHECKS PASSED: 144 checks`；
 - `scripts/reproduce_commissions.py`：`ALL COMMISSION CHECKS PASSED: 134 checks`；
 - `scripts/reproduce_defense.py`：`ALL DEFENSE CHECKS PASSED: 68 checks`；
+- `scripts/reproduce_custody.py`：`ALL CUSTODY CHECKS PASSED: 124 checks`；
 - `unittest`：全部测试通过；
-- 榜单核对报告写入 `data/reproduction-report.json`，委托核对报告写入 `data/commission-report.json`，答辩排程核对报告写入 `data/defense-report.json`。
+- 榜单核对报告写入 `data/reproduction-report.json`，委托核对报告写入 `data/commission-report.json`，答辩排程核对报告写入 `data/defense-report.json`，器材交接核对报告写入 `data/custody-report.json`。
 
 复现剧本覆盖的场景包括：A/B/C 三队初榜、D 队不交初榜但报备；A/B 报备不同批次；管理员纠正 S5 归属；冻结后共同样本为 `S1..S4`；A/B 同为 3 正确并按提交时间排序；发布、越权读取、标签解封；发布后 S1 泄漏并作废旧榜；补赛共同样本为 `S2..S4`；D 被拒绝；A/B/C 各只有一次有效补赛；旧榜保留且新榜可追踪；空交集和无提交榜单禁止发布。
 
@@ -84,6 +91,7 @@ src/rs_challenge/
   repro_service.py  独立复现委托：学校/实验室、共用机时预算、委托、派单、报结与结论
   defense_solver.py 答辩排程纯求解：二分图匹配与两阶段鲁棒回溯
   defense_service.py 答辩事件、档期、占用护栏、两批确认与队伍通知
+  custody_service.py 器材登记、箱袋拆装、交接点验、借出凭据、归还勾销与召回
   challenge_board_factory.py 测试/剧本构造确定性已发布榜的辅助
   server.py         stdlib ThreadingHTTPServer 路由与 JSON 处理
   http_harness.py   测试/复现脚本使用的 HTTP 客户端和临时服务器夹具
@@ -91,9 +99,11 @@ scripts/
   reproduce_demo.py        端到端可复现核对剧本（144 项断言）
   reproduce_commissions.py 复现委托端到端核对剧本（134 项断言）
   reproduce_defense.py     答辩排程端到端核对剧本（68 项断言）
+  reproduce_custody.py     器材交接/借出/召回端到端核对剧本（124 项断言）
   run_repro.sh             运行复现剧本
   run_commissions.sh       运行委托核对剧本
   run_defense.sh           运行答辩排程核对剧本
+  run_custody.sh           运行器材交接核对剧本
   run_server.sh            启动后端
 tests/
   test_rules.py     清单校验、时间/队号排序、空交集、补赛资格单元测试
@@ -104,6 +114,9 @@ tests/
   test_defense_service.py 答辩事件/占用/确认/通知服务规则单元测试
   test_defense_http.py    答辩 HTTP 路由、鉴权与端到端快乐路径
   test_defense_script.py
+  test_custody_service.py 器材保管/拆装/交接/借出/召回服务规则单元测试
+  test_custody_http.py    器材 HTTP 路由、鉴权与端到端快乐路径
+  test_custody_script.py
 README.md
 pyproject.toml
 ```
@@ -613,6 +626,138 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 结构化核对报告写入 `data/defense-report.json`。
 
+## 器材交接、借出凭据与召回（外业装备流转）
+
+外业队伍把联盟借出的采集器、镜头和电池装箱，外箱与内袋反复拆装，不同借单的器材也会混装进同一箱，队伍之间还会直接转交下一站要用的器材。本服务让器材室按实物序列号盘点归还情况，并知道召回该找哪支队。实现位于 `src/rs_challenge/custody_service.py`，与其他服务共用同一个 SQLite 文件和进程锁。
+
+### 1. 登记器材与建立箱袋
+
+管理员登记带唯一序列号的器材，登记后全部默认在器材室（保管方 `room`）：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/admin/equipment \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"serial_no":"COL-1","kind":"collector","name":"多光谱采集器1号"}'
+```
+
+器材室和队伍都能为**自己保管**的器材建立有编号的箱或袋（容器）。管理员令牌代表器材室，队伍用现有队伍令牌：
+
+```bash
+# 器材室建外箱
+curl -X POST http://127.0.0.1:8000/api/inventory/containers \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"container_id":"outer","name":"外箱A"}'
+# 队伍建自己的袋子
+curl -X POST http://127.0.0.1:8000/api/inventory/containers \
+  -H "Authorization: Bearer <team-token>" \
+  -d '{"container_id":"team-a-bag","name":"A队内袋"}'
+```
+
+### 2. 装箱、拆箱与重装
+
+```bash
+# 把散件装入箱；把内袋装入外箱（箱袋可相套）
+curl -X POST http://127.0.0.1:8000/api/inventory/pack \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"item_kind":"equipment","item_id":"COL-1","container_id":"outer"}'
+curl -X POST http://127.0.0.1:8000/api/inventory/pack \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"item_kind":"container","item_id":"inner","container_id":"outer"}'
+# 拆成独立包件或散件
+curl -X POST http://127.0.0.1:8000/api/inventory/unpack \
+  -H "Authorization: Bearer <team-token>" \
+  -d '{"item_kind":"equipment","item_id":"COL-1"}'
+```
+
+规则：
+
+- 拆装**不改变保管方**；只能重装自己保管范围内的器材和容器，越权返回 `403 NOT_YOUR_CUSTODY`；
+- 每件器材、每个容器同时只有一个直接上层；不能把容器装进自身或其后代（`409 CONTAINER_CYCLE`），嵌套最多 32 层；
+- 非顶层器材不能直接发起交接（`409 NOT_TOP_LEVEL`），需先拆开；
+- 对一个**已发起未确认**交接的对象做任何拆装，都会立即把该交接置为 `invalid`；即使后来恢复原样也不能再确认（确认时报 `409 HANDOVER_STALE`）。拆装与该交接无关的包件不影响它。
+
+### 3. 发起交接与接收方点验确认
+
+一次交接以一个**未装入其他箱袋的完整包件**或**一件散件**为单位。交出方发起，只有指定接收方能确认：
+
+```bash
+# 器材室把整箱交给 team-a
+curl -X POST http://127.0.0.1:8000/api/inventory/handovers \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"item_kind":"container","item_id":"outer","to_custodian":"team-a",
+       "handover_id":"hv-1","note":"外箱整包交A队"}'
+
+# 接收方点验：序列号清单必须与交接清单完全一致
+curl -X POST http://127.0.0.1:8000/api/inventory/handovers/hv-1/confirm \
+  -H "Authorization: Bearer <team-a-token>" \
+  -d '{"checked_serials":["COL-1","COL-2","LENS-1"]}'
+```
+
+- 确认前器材仍归交出方保管；发起交接不禁止继续拆装或发起其他交接；
+- 非指定接收方确认 → `403 NOT_DESIGNATED_RECEIVER`；点验序列号与清单不一致 → `409 CHECK_MANIFEST_MISMATCH`，且不发生任何易手；
+- 确认成功时，整份实物清单与其中的箱袋在一个事务内一起易手，并生成可查询的**点验回执**（含 `manifest_serials`、`container_ids`、`checked_serials`、双方与时间）；
+- 同一接收方重试已成功的确认返回**同一回执**（HTTP 200，`idempotent_retry=true`）；
+- 重启后仍可确认尚有效的交接，双方仍能查询历史回执。
+
+### 4. 借出凭据、盘点与部分归还
+
+器材室交给队伍的那次交接回执就是该批器材的**借出凭据**：确认时为每个序列号建立一条未归还（`out`）借出项，挂在该回执上。
+
+```bash
+# 按原借出回执查哪些编号已还、哪些仍在外、当前由谁保管
+curl -s "http://127.0.0.1:8000/api/admin/receipts/<receipt_id>/loan-status" \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+# {
+#   "receipt_id": "...", "loan_receipt": true,
+#   "manifest_serials": ["COL-1","COL-2","LENS-1"],
+#   "returned_serials": ["COL-1"],
+#   "outstanding_serials": ["COL-2","LENS-1"],
+#   "current_holders": {"COL-2":"team-b","LENS-1":"team-b"}
+# }
+```
+
+- 队间转交和混装**不改变**每件器材的原借出回执；`current_holders` 会反映实物当前在哪支队；
+- 归还部分器材时，先拆成独立包件/散件再交回器材室；器材室确认收回时**只勾销该件**对应的未归还项，同一回执下其他编号仍在外；
+- 已还器材再次借出会生成**新的回执和新的未归还项**，旧回执保持已还记录；
+- 器材已在器材室、仅需台面上登记归还时，管理员可调用 `POST /api/admin/returns`（器材不在室则 `409 EQUIPMENT_NOT_IN_ROOM`，改走交接确认）。
+
+### 5. 召回
+
+召回跟随单件器材，管理员可登记或解除；同一器材可同时属于多起召回，解除一项不影响其他生效召回：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/admin/recalls \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" \
+  -d '{"serial_no":"LENS-1","recall_id":"rec-1","reason":"镜头批次召回"}'
+curl -X POST http://127.0.0.1:8000/api/admin/recalls/rec-1/release \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+# 按实物编号查现保管方和生效召回
+curl -s http://127.0.0.1:8000/api/admin/equipment/LENS-1 \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+```
+
+- 整包中有任意一件处于召回中，就**不能确认该包从器材室借出或转交给别队**（`409 RECALL_BLOCKS_HANDOVER`）；
+- 仍可正常拆装、转交不含召回件的包件，或把召回件**归还器材室**（归还方向永不拦截）；已有交接回执继续有效；
+- 队伍在自己的持有清单 `GET /api/inventory/holdings` 中能看到 `recalled_serials`，即本队须归还的召回件；
+- 器材室可能在队伍点验时刚登记召回。所有写操作都在进程锁 + `BEGIN IMMEDIATE` 内串行化：若召回先办妥，整箱留在交出方、确认被拒；若先确认易手，召回就出现在接收方的持有清单上。拆装与确认相撞也按先办妥的一笔判定，盘点只能看到交接前或交接后的完整状态。
+
+### 6. 身份与可见范围
+
+- 管理员令牌（器材室）与队伍令牌都可访问 `/api/inventory/...`；管理员解析为保管方 `room`，队伍令牌解析为对应队伍；
+- 登记器材、登记/解除召回、全部借出项与全量事件日志仅管理员可用（`/api/admin/...`，否则 `401 ADMIN_AUTH_REQUIRED`）；
+- 队伍只能看到自己作为交出方或接收方的交接、自己保管的器材/容器，以及其中须归还的召回件；访问他人交接/回执返回 `403 NOT_A_HANDOVER_PARTY`。
+
+### 7. 复跑
+
+```bash
+# 端到端：真实 HTTP 服务（临时端口 + 临时 SQLite）、嵌套箱袋、交接失效与恢复无效、
+# 点验回执幂等、队间转交保留原借出凭据、部分归还、多召回独立解除、
+# 召回/确认竞争、重启后继续确认；共 124 项断言
+bash scripts/run_custody.sh
+```
+
+结构化核对报告写入 `data/custody-report.json`。
+
 ## HTTP 接口速查
 
 所有写接口使用 JSON；除健康检查和公开读接口外，都需要：
@@ -688,6 +833,29 @@ Authorization: Bearer <admin-or-team-token>
 | GET | `/api/admin/defense/events/{event_id}/notifications` | 管理员 | 该事件全部已发通知 |
 | GET | `/api/admin/defense/events/{event_id}/log` | 管理员 | 事件生命周期日志 |
 | GET | `/api/team/defense/notifications` | 队伍 | 用现有身份查询自己的到场通知 |
+| POST | `/api/admin/equipment` | 管理员 | 登记唯一序列号器材（初始在器材室） |
+| GET | `/api/admin/equipment` | 管理员 | 全部器材（可按 `custodian=` 过滤） |
+| GET | `/api/admin/equipment/{serial_no}` | 管理员 | 实物编号详情：现保管方、生效召回、未归还借出项 |
+| POST | `/api/admin/recalls` | 管理员 | 登记召回 |
+| POST | `/api/admin/recalls/{recall_id}/release` | 管理员 | 解除一项召回（不影响其他生效召回） |
+| GET | `/api/admin/recalls?serial_no=&active_only=` | 管理员 | 召回列表 |
+| GET | `/api/admin/loans?receipt_id=` | 管理员 | 借出项台账（可按借出回执过滤） |
+| GET | `/api/admin/receipts/{receipt_id}/loan-status` | 管理员 | 按原借出回执查已还/在外编号及现保管方 |
+| POST | `/api/admin/returns` | 管理员 | 台面登记已在器材室的器材归还 |
+| GET | `/api/admin/inventory-events?limit=` | 管理员 | 器材流转审计事件日志 |
+| POST | `/api/inventory/containers` | 器材室/队伍 | 建立自己保管的箱或袋 |
+| GET | `/api/inventory/containers` | 器材室/队伍 | 自己保管的箱袋列表 |
+| GET | `/api/inventory/containers/{container_id}` | 器材室/队伍 | 箱袋详情与直接内容 |
+| POST | `/api/inventory/pack` | 器材室/队伍 | 装入（仅自己保管范围，防自套/后代环） |
+| POST | `/api/inventory/unpack` | 器材室/队伍 | 拆出为独立包件或散件 |
+| POST | `/api/inventory/handovers` | 器材室/队伍 | 交出方发起顶层包件/散件交接 |
+| GET | `/api/inventory/handovers` | 器材室/队伍 | 交接列表（队伍仅见自己参与的） |
+| GET | `/api/inventory/handovers/{handover_id}` | 交接双方 | 交接详情与状态 |
+| POST | `/api/inventory/handovers/{handover_id}/confirm` | 指定接收方 | 点验确认易手并生成回执（可幂等重试） |
+| GET | `/api/inventory/receipts/{receipt_id}` | 交接双方 | 查询点验回执 |
+| GET | `/api/inventory/holdings` | 器材室/队伍 | 持有清单（含嵌套树、散件、召回件） |
+| GET | `/api/inventory/equipment` | 器材室/队伍 | 自己保管的器材 |
+| GET | `/api/inventory/equipment/{serial_no}` | 器材室/队伍 | 自己保管器材的详情 |
 
 `/api/boards/{board_id}/publish|unseal|invalidate|trace|labels` 也接受管理员令牌作为兼容别名；推荐使用上表的 `/api/admin/...` 规范路径。
 
@@ -717,6 +885,7 @@ Authorization: Bearer <admin-or-team-token>
 - `404`：轮次/榜单/队伍结果不存在；
 - `409`：轮次已关闭、截止时间已过、空共同样本、无提交、补赛重复有效提交、榜单已失效/已替代等；
 - `409`（答辩排程）：`DEFENSE_INFEASIBLE`（启用无解）、`OCCUPANCY_BREAKS_GUARANTEE`（占用破坏保障）、`SLOT_COMMITTED_NOTIFICATION`（撞已发通知）、`SLOT_ALREADY_OCCUPIED`、`SLOT_NO_LONGER_FREE`（并发竞争）、`EVENT_STATE_CONFLICT`（批次重复确认/状态不符）、`BOARD_NOT_VALID_PUBLIC`、`BOARD_WRONG_ROUND`、`BOARD_QUOTA_INSUFFICIENT`、`ROSTER_NOT_IN_COMBINATIONS`、`FIRST_BATCH_UNSCHEDULABLE`、`SECOND_BATCH_UNSCHEDULABLE`、`DUPLICATE_COMBINATION`、`SLOT_OVERLAP`；
+- `409`（器材交接/召回）：`NOT_TOP_LEVEL`（非顶层包件/散件不能交接）、`CONTAINER_CYCLE`（装入自身或后代）、`ALREADY_PACKED`/`NOT_PACKED`、`NOT_YOUR_CUSTODY`/`NOT_A_HANDOVER_PARTY`（越权，HTTP 403）、`NOT_DESIGNATED_RECEIVER`（非指定接收方，HTTP 403）、`HANDOVER_STALE`（对象被移动/拆装/转手，恢复原样也不可确认）、`HANDOVER_NOT_PENDING`、`CHECK_MANIFEST_MISMATCH`（点验序列号与清单不符）、`RECALL_BLOCKS_HANDOVER`（包含召回件，禁止出库/转队）、`RECALL_NOT_ACTIVE`、`EQUIPMENT_NOT_IN_ROOM`、`EQUIPMENT_ALREADY_EXISTS`/`CONTAINER_ALREADY_EXISTS`/`HANDOVER_ALREADY_EXISTS`/`RECALL_ALREADY_EXISTS`；
 - `413`：请求体超过 10 MiB；
 - `500`：服务端或评测数据缺失（例如已冻结共同样本缺少真值）。
 
@@ -732,7 +901,8 @@ Authorization: Bearer <admin-or-team-token>
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
-python3 -m py_compile src/rs_challenge/*.py scripts/reproduce_demo.py scripts/reproduce_commissions.py tests/*.py
+python3 -m py_compile src/rs_challenge/*.py scripts/reproduce_*.py tests/*.py app.py
+bash scripts/run_custody.sh   # 器材交接/召回端到端（124 项断言）
 ```
 
-单元测试固定了同一提交时间下 `team_id` 升序、整份拒绝、无效修改不覆盖旧有效预测、空交集禁止发布、补赛资格和一次有效提交等关键不变量；端到端测试运行完整泄漏补赛链路并验证 trace `all_passed=true`。
+单元测试固定了同一提交时间下 `team_id` 升序、整份拒绝、无效修改不覆盖旧有效预测、空交集禁止发布、补赛资格和一次有效提交等关键不变量；端到端测试运行完整泄漏补赛链路并验证 trace `all_passed=true`。器材部分的单元/HTTP 测试固定了拆装不改保管方、嵌套包件原子易手、待确认交接被改动后永久失效（恢复原样也不复活）、点验清单不符整份拒绝、确认回执幂等、队间转交保留原借出凭据、部分归还只勾销对应项、多召回独立解除以及召回与确认并发的单顺序判定等不变量。
