@@ -31,8 +31,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 - `scripts/reproduce_demo.py`：`ALL REPRODUCTION CHECKS PASSED: 144 checks`；
 - `scripts/reproduce_commissions.py`：`ALL COMMISSION CHECKS PASSED: 134 checks`；
-- `unittest`：`Ran 19 tests ... OK`；
-- 榜单核对报告写入 `data/reproduction-report.json`，委托核对报告写入 `data/commission-report.json`。
+- `scripts/reproduce_defense.py`：`ALL DEFENSE CHECKS PASSED: 68 checks`；
+- `unittest`：全部测试通过；
+- 榜单核对报告写入 `data/reproduction-report.json`，委托核对报告写入 `data/commission-report.json`，答辩排程核对报告写入 `data/defense-report.json`。
 
 复现剧本覆盖的场景包括：A/B/C 三队初榜、D 队不交初榜但报备；A/B 报备不同批次；管理员纠正 S5 归属；冻结后共同样本为 `S1..S4`；A/B 同为 3 正确并按提交时间排序；发布、越权读取、标签解封；发布后 S1 泄漏并作废旧榜；补赛共同样本为 `S2..S4`；D 被拒绝；A/B/C 各只有一次有效补赛；旧榜保留且新榜可追踪；空交集和无提交榜单禁止发布。
 
@@ -78,21 +79,31 @@ curl -s http://127.0.0.1:8000/api
 src/rs_challenge/
   db.py             SQLite schema、时间/JSON/令牌哈希工具
   errors.py         HTTP 业务错误
+  locks.py          按数据库路径共享的进程锁（跨服务串行化写操作）
   service.py        全部领域规则、事务、冻结、发布、泄漏补赛和 trace
   repro_service.py  独立复现委托：学校/实验室、共用机时预算、委托、派单、报结与结论
+  defense_solver.py 答辩排程纯求解：二分图匹配与两阶段鲁棒回溯
+  defense_service.py 答辩事件、档期、占用护栏、两批确认与队伍通知
+  challenge_board_factory.py 测试/剧本构造确定性已发布榜的辅助
   server.py         stdlib ThreadingHTTPServer 路由与 JSON 处理
   http_harness.py   测试/复现脚本使用的 HTTP 客户端和临时服务器夹具
 scripts/
   reproduce_demo.py        端到端可复现核对剧本（144 项断言）
   reproduce_commissions.py 复现委托端到端核对剧本（134 项断言）
+  reproduce_defense.py     答辩排程端到端核对剧本（68 项断言）
   run_repro.sh             运行复现剧本
   run_commissions.sh       运行委托核对剧本
+  run_defense.sh           运行答辩排程核对剧本
   run_server.sh            启动后端
 tests/
   test_rules.py     清单校验、时间/队号排序、空交集、补赛资格单元测试
   test_reproduction_script.py
   test_commissions.py 委托/预算/派单/报结/失效单元测试
   test_commission_script.py
+  test_defense_solver.py  答辩二分图匹配与鲁棒回溯单元测试
+  test_defense_service.py 答辩事件/占用/确认/通知服务规则单元测试
+  test_defense_http.py    答辩 HTTP 路由、鉴权与端到端快乐路径
+  test_defense_script.py
 README.md
 pyproject.toml
 ```
@@ -489,6 +500,119 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 结构化核对报告写入 `data/commission-report.json`。
 
+## 现场答辩排程（两批通知的鲁棒保障）
+
+现场答辩通知分两批：第一批参赛队拿到教室与时间后立即安排出行，而第二批的预选榜此时尚未公布。本服务让主办方在**发出第一批通知时**就保证：无论第二批最终出现哪种已登记的可能名单，余下档期都排得满。实现位于 `src/rs_challenge/defense_service.py`（领域规则与事务）、`src/rs_challenge/defense_solver.py`（纯组合求解）与 `src/rs_challenge/locks.py`（跨服务共享锁）。
+
+### 1. 数据模型与限额
+
+- 一场**答辩事件**登记早、晚两个预选轮次、每批各取榜首多少队（`first_quota`/`second_quota`）；
+- **档期**有教室与起止时间；同一教室的档期互不重叠，每个档期整场只接待一队；
+- 为每队维护**可用档期集合**；只有自己可用、且未被教学活动占用或已发通知锁定的档期才能排给该队；
+- **名单组合**给出一份第一批名单与一份第二批名单，两批不重复、人数分别等于配置名额；不同组合可共享同一第一批名单而对应不同第二批名单。系统只保障显式登记的组合；
+- 限额：单事件至多 24 个档期、16 个组合，每个组合两批合计至多 8 队。
+
+### 2. 启用：两阶段可排性证明
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/admin/defense/events \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{
+    "event_id":"defense-day","title":"遥感挑战现场答辩",
+    "early_round_id":"round-early","late_round_id":"round-late",
+    "first_quota":2,"second_quota":2}'
+
+curl -X PUT http://127.0.0.1:8000/api/admin/defense/events/defense-day/slots \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{"slots":[
+    {"slot_id":"s1","room":"R1","start_at":"2026-12-20T09:00:00Z","end_at":"2026-12-20T09:30:00Z"},
+    {"slot_id":"s2","room":"R1","start_at":"2026-12-20T09:30:00Z","end_at":"2026-12-20T10:00:00Z"}]}'
+
+curl -X PUT http://127.0.0.1:8000/api/admin/defense/events/defense-day/team-slots \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{"entries":[
+    {"team_id":"team-a","slot_ids":["s1","s2"]}]}'
+
+curl -X POST http://127.0.0.1:8000/api/admin/defense/events/defense-day/combinations \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{
+    "combo_id":"c1","first_teams":["team-a","team-b"],
+    "second_teams":["team-d","team-e"]}'
+
+curl -X POST http://127.0.0.1:8000/api/admin/defense/events/defense-day/activate \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+```
+
+启用时对每个**不同的第一批名单**调用鲁棒回溯求解器 `robust_first_assignment`：找出一套第一批具体排法，使与它配对的**每一种**第二批名单都能在剩余档期上得到互不撞档的完整匹配（Kuhn 增广路二分图匹配）。只要有一个第一批名单找不到这样的排法，就返回 `409 DEFENSE_INFEASIBLE`，事件保持草稿态、不产生任何变更。求解是确定性的（最少可选队优先、档期排序），对 24 档期/8 队的规模足够快。
+
+### 3. 教学活动占用与释放
+
+```bash
+# 占用（批量，全有或全无）
+curl -X POST http://127.0.0.1:8000/api/admin/defense/occupancies \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{
+    "event_id":"defense-day","slot_ids":["s6"],
+    "purpose":"研究生答辩借用","reference":"REF-1"}'
+# 释放
+curl -X POST http://127.0.0.1:8000/api/admin/defense/occupancies/release \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{"slot_ids":["s6"]}'
+# 按占用记录查询（含已释放历史）
+curl -s "http://127.0.0.1:8000/api/admin/defense/events/defense-day/occupancies" \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN"
+```
+
+启用后，借用空档仍被允许，但下列情况明确拒绝且不留部分占用：
+
+- 碰到**已发通知**锁定的档期：`409 SLOT_COMMITTED_NOTIFICATION`；
+- 档期已被其他教学活动占用：`409 SLOT_ALREADY_OCCUPIED`；
+- 会令任何**仍须保障的组合**无法排满：`409 OCCUPANCY_BREAKS_GUARANTEE`。第一批确认后，保障集合自动收缩为与已确认第一批配对的那些第二批名单。
+
+### 4. 两批确认与通知承诺
+
+每批只能确认一次，且各引用对应预选轮次的一张**当前有效公开榜**（`published`；补赛轮的榜按轮次血缘同样认可），按榜上名次取前 N 队。
+
+```bash
+# 第一批：发出每队具体档期，并保证该名单下每种仍可能的第二批都能排满
+curl -X POST http://127.0.0.1:8000/api/admin/defense/events/defense-day/confirm-first \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{"board_id":"<early-board-id>"}'
+# 第二批：仅接受与已确认第一批配对的名单组合
+curl -X POST http://127.0.0.1:8000/api/admin/defense/events/defense-day/confirm-second \
+  -H "Authorization: Bearer $RS_ADMIN_TOKEN" -d '{"board_id":"<late-board-id>"}'
+```
+
+确认失败的情形（均保持原安排不变）：
+
+- 榜不存在或不是有效公开榜：`BOARD_NOT_FOUND` / `409 BOARD_NOT_VALID_PUBLIC`；
+- 榜不属于配置的早/晚预选轮（含补赛血缘）：`409 BOARD_WRONG_ROUND`；
+- 榜上有名队数不足名额：`409 BOARD_QUOTA_INSUFFICIENT`；
+- 按名次取出的名单不在适用组合内：`409 ROSTER_NOT_IN_COMBINATIONS`；
+- 当前占用下找不到满足全部配对第二批的鲁棒排法：`409 FIRST_BATCH_UNSCHEDULABLE` / `SECOND_BATCH_UNSCHEDULABLE`；
+- 每批重复确认：`409 EVENT_STATE_CONFLICT`。
+
+**已发通知即承诺**：通知写入后档期固定，即使所依据的预选榜之后被作废旧失效，通知与档期仍照常保留（`defense_notifications` 不随榜状态级联变化）。未发通知的队伍可以改排；系统不要求在多个可行安排间排序择优。
+
+### 5. 队伍查询、并发与持久化
+
+```bash
+curl -s http://127.0.0.1:8000/api/team/defense/notifications \
+  -H "Authorization: Bearer <team-token>"
+```
+
+队伍用**现有身份令牌**查询，只能看到自己的到场通知（教室、起止时间、批次、依据榜、发送时间）。
+
+- 所有写操作在「按数据库路径共享的进程锁 + `BEGIN IMMEDIATE`」内串行化，因此名单确认与教室占用并发时，结果对应某个完整先后顺序；失败操作整体回滚，不留下部分占用或通知。唯一约束竞争也会被翻译成 `409 SLOT_NO_LONGER_FREE` 而非 500。
+- 全部状态（事件、档期、可用性、组合、占用、通知、日志）持久化于 SQLite，服务重启后沿用原安排与已发通知。
+- 事件状态机：`draft → active → first_confirmed → completed`。档期、可用性与组合只在 `draft` 态可改；启用后只允许占用/释放档期与确认批次。
+
+### 6. 复跑
+
+```bash
+# 端到端：真实 HTTP 服务（临时端口 + 临时 SQLite）、无解拒绝、占用护栏、
+# 两批确认、失效榜保留通知、重启持久化、并发竞争；共 68 项断言
+bash scripts/run_defense.sh
+
+# 单元/回归测试（纯求解器、服务规则、HTTP 路由鉴权，含本剧本再次运行）
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
+
+结构化核对报告写入 `data/defense-report.json`。
+
 ## HTTP 接口速查
 
 所有写接口使用 JSON；除健康检查和公开读接口外，都需要：
@@ -548,6 +672,22 @@ Authorization: Bearer <admin-or-team-token>
 | GET | `/api/lab/dispatches/{dispatch_id}` | 实验室 | 单个派单（校验归属） |
 | POST | `/api/lab/dispatches/{dispatch_id}/report` | 实验室 | 报结耗时与完整预测/未产出（支持 `request_id`） |
 | GET | `/api/lab/reports` | 实验室 | 自己的报结历史 |
+| POST | `/api/admin/defense/events` | 管理员 | 登记一场答辩（早/晚预选轮、两批名额） |
+| GET | `/api/admin/defense/events` | 管理员 | 答辩事件列表 |
+| GET | `/api/admin/defense/events/{event_id}` | 管理员 | 事件详情（档期、组合、占用、通知） |
+| PUT | `/api/admin/defense/events/{event_id}/slots` | 管理员 | 维护教室档期（草稿态整体替换） |
+| PUT | `/api/admin/defense/events/{event_id}/team-slots` | 管理员 | 维护各队可用档期（草稿态整体替换） |
+| GET | `/api/admin/defense/events/{event_id}/team-slots` | 管理员 | 查看各队可用档期 |
+| POST | `/api/admin/defense/events/{event_id}/combinations` | 管理员 | 登记一个须保障的名单组合 |
+| POST | `/api/admin/defense/events/{event_id}/activate` | 管理员 | 启用并做两阶段可排性证明，无解则拒绝 |
+| GET | `/api/admin/defense/events/{event_id}/occupancies` | 管理员 | 按占用记录查询（`active_only=true` 只看生效中） |
+| POST | `/api/admin/defense/occupancies` | 管理员 | 教学活动占用档期（受通知与保障约束） |
+| POST | `/api/admin/defense/occupancies/release` | 管理员 | 释放教学活动占用 |
+| POST | `/api/admin/defense/events/{event_id}/confirm-first` | 管理员 | 凭有效公开榜确认第一批并发通知 |
+| POST | `/api/admin/defense/events/{event_id}/confirm-second` | 管理员 | 凭配对组合确认第二批并发通知 |
+| GET | `/api/admin/defense/events/{event_id}/notifications` | 管理员 | 该事件全部已发通知 |
+| GET | `/api/admin/defense/events/{event_id}/log` | 管理员 | 事件生命周期日志 |
+| GET | `/api/team/defense/notifications` | 队伍 | 用现有身份查询自己的到场通知 |
 
 `/api/boards/{board_id}/publish|unseal|invalidate|trace|labels` 也接受管理员令牌作为兼容别名；推荐使用上表的 `/api/admin/...` 规范路径。
 
@@ -576,6 +716,7 @@ Authorization: Bearer <admin-or-team-token>
 - `403`：队伍无权进入补赛、榜单未公开或标签未解封；
 - `404`：轮次/榜单/队伍结果不存在；
 - `409`：轮次已关闭、截止时间已过、空共同样本、无提交、补赛重复有效提交、榜单已失效/已替代等；
+- `409`（答辩排程）：`DEFENSE_INFEASIBLE`（启用无解）、`OCCUPANCY_BREAKS_GUARANTEE`（占用破坏保障）、`SLOT_COMMITTED_NOTIFICATION`（撞已发通知）、`SLOT_ALREADY_OCCUPIED`、`SLOT_NO_LONGER_FREE`（并发竞争）、`EVENT_STATE_CONFLICT`（批次重复确认/状态不符）、`BOARD_NOT_VALID_PUBLIC`、`BOARD_WRONG_ROUND`、`BOARD_QUOTA_INSUFFICIENT`、`ROSTER_NOT_IN_COMBINATIONS`、`FIRST_BATCH_UNSCHEDULABLE`、`SECOND_BATCH_UNSCHEDULABLE`、`DUPLICATE_COMBINATION`、`SLOT_OVERLAP`；
 - `413`：请求体超过 10 MiB；
 - `500`：服务端或评测数据缺失（例如已冻结共同样本缺少真值）。
 

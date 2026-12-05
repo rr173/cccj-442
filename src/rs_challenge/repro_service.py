@@ -28,8 +28,7 @@ from __future__ import annotations
 import hmac
 import os
 import re
-import threading
-from typing import Any, Callable
+from typing import Any
 
 from .db import (
     canonical_json,
@@ -43,6 +42,7 @@ from .db import (
     utc_now,
 )
 from .errors import ApiError
+from .locks import lock_for
 from .service import json_equal, validate_prediction_payload
 
 ID_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}$")
@@ -81,7 +81,7 @@ class ReproductionService:
         self.admin_token = admin_token or os.environ.get(
             "RS_ADMIN_TOKEN", "rs-admin-dev-token"
         )
-        self.lock = threading.RLock()
+        self.lock = lock_for(self.db_path)
         init_db(self.db_path)
 
     # ------------------------------------------------------------------ auth

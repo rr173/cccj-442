@@ -11,7 +11,6 @@ import hmac
 import json
 import os
 import re
-import threading
 from collections import defaultdict
 from typing import Any, Iterable
 
@@ -171,7 +170,9 @@ class ChallengeService:
         self.admin_token = admin_token or os.environ.get(
             "RS_ADMIN_TOKEN", "rs-admin-dev-token"
         )
-        self.lock = threading.RLock()
+        from .locks import lock_for
+
+        self.lock = lock_for(self.db_path)
         init_db(self.db_path)
 
     # ------------------------------------------------------------------ auth

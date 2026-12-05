@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-05T15:49:01.258132Z",
+  "generated_at": "2026-12-05T18:07:20.615551Z",
   "passed_checks": 144,
   "round_id": "round-2026-remote-sensing",
-  "old_board_id": "board_bfdb779b77e946ca",
-  "makeup_round_id": "round_b7627949337d48fa",
-  "makeup_board_id": "board_eb4ba04863da4b60",
+  "old_board_id": "board_a52b4bbc8ecb4c1a",
+  "makeup_round_id": "round_997a39a6b0214e90",
+  "makeup_board_id": "board_3b3c823911014e48",
   "old_common_sample_ids": [
     "S1",
     "S2",
@@ -242,11 +242,11 @@
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_bfdb779b77e946ca/my-result rejected with 403/BOARD_NOT_PUBLIC"
+      "message": "GET /api/boards/board_a52b4bbc8ecb4c1a/my-result rejected with 403/BOARD_NOT_PUBLIC"
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_bfdb779b77e946ca/labels rejected with 403/LABELS_SEALED"
+      "message": "GET /api/boards/board_a52b4bbc8ecb4c1a/labels rejected with 403/LABELS_SEALED"
     },
     {
       "ok": true,
@@ -322,11 +322,11 @@
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_bfdb779b77e946ca/my-result rejected with 404/TEAM_NOT_ON_BOARD"
+      "message": "GET /api/boards/board_a52b4bbc8ecb4c1a/my-result rejected with 404/TEAM_NOT_ON_BOARD"
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_bfdb779b77e946ca/labels rejected with 403/LABELS_SEALED"
+      "message": "GET /api/boards/board_a52b4bbc8ecb4c1a/labels rejected with 403/LABELS_SEALED"
     },
     {
       "ok": true,
@@ -386,11 +386,11 @@
     },
     {
       "ok": true,
-      "message": "POST /api/rounds/round_b7627949337d48fa/predictions rejected with 403/NOT_MAKEUP_ELIGIBLE"
+      "message": "POST /api/rounds/round_997a39a6b0214e90/predictions rejected with 403/NOT_MAKEUP_ELIGIBLE"
     },
     {
       "ok": true,
-      "message": "POST /api/rounds/round_b7627949337d48fa/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
+      "message": "POST /api/rounds/round_997a39a6b0214e90/predictions rejected with 400/PREDICTION_MANIFEST_MISMATCH"
     },
     {
       "ok": true,
@@ -398,11 +398,11 @@
     },
     {
       "ok": true,
-      "message": "POST /api/rounds/round_b7627949337d48fa/predictions rejected with 409/MAKEUP_SUBMISSION_ALREADY_ACCEPTED"
+      "message": "POST /api/rounds/round_997a39a6b0214e90/predictions rejected with 409/MAKEUP_SUBMISSION_ALREADY_ACCEPTED"
     },
     {
       "ok": true,
-      "message": "POST /api/rounds/round_b7627949337d48fa/predictions rejected with 400/PREDICTION_LABEL_ILLEGAL"
+      "message": "POST /api/rounds/round_997a39a6b0214e90/predictions rejected with 400/PREDICTION_LABEL_ILLEGAL"
     },
     {
       "ok": true,
@@ -450,7 +450,7 @@
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_eb4ba04863da4b60/my-result rejected with 403/BOARD_NOT_PUBLIC"
+      "message": "GET /api/boards/board_3b3c823911014e48/my-result rejected with 403/BOARD_NOT_PUBLIC"
     },
     {
       "ok": true,
@@ -498,11 +498,11 @@
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_eb4ba04863da4b60/my-result rejected with 404/TEAM_NOT_ON_BOARD"
+      "message": "GET /api/boards/board_3b3c823911014e48/my-result rejected with 404/TEAM_NOT_ON_BOARD"
     },
     {
       "ok": true,
-      "message": "GET /api/boards/board_eb4ba04863da4b60/labels rejected with 403/LABELS_SEALED"
+      "message": "GET /api/boards/board_3b3c823911014e48/labels rejected with 403/LABELS_SEALED"
     },
     {
       "ok": true,
@@ -590,7 +590,7 @@
     },
     {
       "ok": true,
-      "message": "POST /api/admin/boards/board_7c798946ccf84c95/publish rejected with 409/COMMON_SAMPLES_EMPTY"
+      "message": "POST /api/admin/boards/board_d44a2d0475dd43a0/publish rejected with 409/COMMON_SAMPLES_EMPTY"
     },
     {
       "ok": true,
@@ -602,7 +602,7 @@
     },
     {
       "ok": true,
-      "message": "POST /api/admin/boards/board_22252e1d8fa64138/publish rejected with 409/NO_QUALIFYING_SUBMISSIONS"
+      "message": "POST /api/admin/boards/board_a9ac2418cdfa45e1/publish rejected with 409/NO_QUALIFYING_SUBMISSIONS"
     }
   ]
 }

@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .db import json_dumps, strict_json_loads, utc_now
 from .errors import ApiError, DuplicateJsonKey
+from .defense_service import DefenseService
 from .repro_service import ReproductionService
 from .service import ChallengeService
 
@@ -61,6 +62,19 @@ API_INDEX = {
         "lab_report": "POST /api/lab/dispatches/{dispatch_id}/report (Bearer lab token)",
         "lab_reports": "GET /api/lab/reports (Bearer lab token)",
         "admin_report": "GET /api/admin/reproduction/reports (Bearer admin token)",
+        "admin_defense_event": "POST /api/admin/defense/events (Bearer admin token)",
+        "admin_defense_events": "GET /api/admin/defense/events (Bearer admin token)",
+        "admin_defense_slots": "PUT /api/admin/defense/events/{event_id}/slots (Bearer admin token)",
+        "admin_defense_team_slots": "PUT /api/admin/defense/events/{event_id}/team-slots (Bearer admin token)",
+        "admin_defense_combos": "POST /api/admin/defense/events/{event_id}/combinations (Bearer admin token)",
+        "admin_defense_activate": "POST /api/admin/defense/events/{event_id}/activate (Bearer admin token)",
+        "admin_defense_occupy": "POST /api/admin/defense/occupancies (Bearer admin token)",
+        "admin_defense_release": "POST /api/admin/defense/occupancies/release (Bearer admin token)",
+        "admin_defense_confirm_first": "POST /api/admin/defense/events/{event_id}/confirm-first (Bearer admin token)",
+        "admin_defense_confirm_second": "POST /api/admin/defense/events/{event_id}/confirm-second (Bearer admin token)",
+        "admin_defense_notifications": "GET /api/admin/defense/events/{event_id}/notifications (Bearer admin token)",
+        "admin_defense_log": "GET /api/admin/defense/events/{event_id}/log (Bearer admin token)",
+        "team_defense_notifications": "GET /api/team/defense/notifications (Bearer team token)",
     },
 }
 
@@ -103,6 +117,7 @@ def public_board_view(board: dict[str, Any]) -> dict[str, Any]:
 class ChallengeHTTPHandler(BaseHTTPRequestHandler):
     service: ChallengeService
     repro: ReproductionService
+    defense: DefenseService
 
     server_version = "RSChallenge/1.0"
     sys_version = ""
@@ -253,6 +268,70 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
                 }
         return None
 
+    # -------------------------------------------------------------- defense
+
+    def _defense_route(
+        self, method: str, p: list[str], q: dict[str, list[str]]
+    ) -> tuple[int, Any] | None:
+        """On-site defense scheduling endpoints.
+
+        Returns ``None`` when the path is not part of this sub-router.
+        """
+        # Team-facing: query one's own attendance notifications.
+        if p == ["api", "team", "defense", "notifications"] and method == "GET":
+            return 200, self.defense.team_notifications(self._bearer_token())
+
+        if len(p) < 4 or p[0] != "api" or p[1] != "admin" or p[2] != "defense":
+            return None
+        self._require_admin()
+
+        # Collection-level endpoints.
+        if p[3] == "events" and len(p) == 4:
+            if method == "POST":
+                return 201, {"event": self.defense.create_event(self._read_json())}
+            if method == "GET":
+                return 200, {"events": self.defense.list_events()}
+        if p[3] == "occupancies":
+            if len(p) == 4 and method == "POST":
+                return 201, self.defense.occupy_slots(self._read_json())
+            if len(p) == 5 and p[4] == "release" and method == "POST":
+                return 200, self.defense.release_slots(self._read_json())
+
+        # Event-scoped endpoints: /api/admin/defense/events/{event_id}/...
+        if p[3] == "events" and len(p) >= 5:
+            event_id = p[4]
+            if len(p) == 5 and method == "GET":
+                return 200, {"event": self.defense.get_event(event_id)}
+            if len(p) == 6:
+                action = p[5]
+                if action == "slots" and method == "PUT":
+                    return 200, self.defense.replace_slots(event_id, self._read_json())
+                if action == "team-slots" and method == "PUT":
+                    return 200, self.defense.replace_team_slots(event_id, self._read_json())
+                if action == "team-slots" and method == "GET":
+                    return 200, self.defense.list_team_slots(event_id)
+                if action == "combinations" and method == "POST":
+                    return 201, self.defense.add_combo(event_id, self._read_json())
+                if action == "occupancies" and method == "GET":
+                    active_only = q.get("active_only", ["false"])[0] == "true"
+                    return 200, {
+                        "event_id": event_id,
+                        "occupancies": self.defense.list_occupancies(
+                            event_id, active_only=active_only
+                        ),
+                    }
+                if action == "activate" and method == "POST":
+                    return 200, {"event": self.defense.activate(event_id)}
+                if action == "confirm-first" and method == "POST":
+                    return 201, self.defense.confirm_first_batch(event_id, self._read_json())
+                if action == "confirm-second" and method == "POST":
+                    return 201, self.defense.confirm_second_batch(event_id, self._read_json())
+                if action == "notifications" and method == "GET":
+                    return 200, self.defense.list_notifications(event_id)
+                if action == "log" and method == "GET":
+                    return 200, self.defense.event_log(event_id)
+        return None
+
     def do_OPTIONS(self) -> None:  # noqa: N802
         self._send_json(204, {})
 
@@ -297,6 +376,11 @@ class ChallengeHTTPHandler(BaseHTTPRequestHandler):
         repro = self._repro_route(method, p, q)
         if repro is not None:
             return repro
+
+        # On-site defense scheduling (admin organizer + team notifications).
+        defense = self._defense_route(method, p, q)
+        if defense is not None:
+            return defense
 
         # Health and API index.
         if method == "GET" and p == ["health"]:
@@ -554,11 +638,15 @@ def create_server(
     admin_token: str | None = None,
     service: ChallengeService | None = None,
     repro: ReproductionService | None = None,
+    defense: DefenseService | None = None,
 ) -> ThreadingHTTPServer:
     """Create a configured HTTP server without starting it."""
 
     svc = service or ChallengeService(db_path, admin_token=admin_token)
     repro_svc = repro or ReproductionService(
+        db_path, admin_token=admin_token or svc.admin_token
+    )
+    defense_svc = defense or DefenseService(
         db_path, admin_token=admin_token or svc.admin_token
     )
 
@@ -567,6 +655,7 @@ def create_server(
 
     ConfiguredHandler.service = svc  # type: ignore[attr-defined]
     ConfiguredHandler.repro = repro_svc  # type: ignore[attr-defined]
+    ConfiguredHandler.defense = defense_svc  # type: ignore[attr-defined]
     httpd = ThreadingHTTPServer((host, port), ConfiguredHandler)
     httpd.daemon_threads = True
     return httpd

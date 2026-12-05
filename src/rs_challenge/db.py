@@ -280,6 +280,108 @@ CREATE TABLE IF NOT EXISTS reproduction_idempotency (
     created_at      TEXT NOT NULL,
     PRIMARY KEY (actor_kind, actor_id, action, request_key)
 );
+
+-- --------------------------------------------------------------------------
+-- On-site defense scheduling (答辩排程).
+--
+-- An event names an early and a late preliminary round, how many top teams
+-- each batch takes, the classroom slots available that day, the slots each
+-- team may use, and the roster combinations (first batch + possible second
+-- batch) that must remain schedulable.  Teaching activities occupy slots
+-- through defense_occupancies; sent attendance notifications themselves pin
+-- slots and are immutable commitments.  Everything is persisted so a
+-- restarted service keeps the same schedule and promises.
+-- --------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS defense_events (
+    event_id             TEXT PRIMARY KEY,
+    title                TEXT NOT NULL,
+    early_round_id       TEXT NOT NULL REFERENCES rounds(round_id),
+    late_round_id        TEXT NOT NULL REFERENCES rounds(round_id),
+    first_quota          INTEGER NOT NULL CHECK (first_quota > 0),
+    second_quota         INTEGER NOT NULL CHECK (second_quota > 0),
+    status               TEXT NOT NULL DEFAULT 'draft' CHECK (
+                             status IN ('draft', 'active', 'first_confirmed', 'completed')
+                         ),
+    first_board_id       TEXT,
+    second_board_id      TEXT,
+    first_teams_json     TEXT,
+    activated_at         TEXT,
+    first_confirmed_at   TEXT,
+    second_confirmed_at  TEXT,
+    created_at           TEXT NOT NULL,
+    updated_at           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS defense_slots (
+    event_id    TEXT NOT NULL REFERENCES defense_events(event_id),
+    slot_id     TEXT NOT NULL,
+    room        TEXT NOT NULL,
+    start_at    TEXT NOT NULL,
+    end_at      TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    PRIMARY KEY (event_id, slot_id),
+    CHECK (end_at > start_at)
+);
+CREATE INDEX IF NOT EXISTS ix_defense_slots_event ON defense_slots(event_id);
+
+CREATE TABLE IF NOT EXISTS defense_team_slots (
+    event_id  TEXT NOT NULL REFERENCES defense_events(event_id),
+    team_id   TEXT NOT NULL REFERENCES teams(team_id),
+    slot_id   TEXT NOT NULL,
+    PRIMARY KEY (event_id, team_id, slot_id)
+);
+CREATE INDEX IF NOT EXISTS ix_defense_team_slots_team
+    ON defense_team_slots(event_id, team_id);
+
+CREATE TABLE IF NOT EXISTS defense_combos (
+    combo_id          TEXT PRIMARY KEY,
+    event_id          TEXT NOT NULL REFERENCES defense_events(event_id),
+    combo_index       INTEGER NOT NULL,
+    first_teams_json  TEXT NOT NULL,
+    second_teams_json TEXT NOT NULL,
+    created_at        TEXT NOT NULL,
+    UNIQUE (event_id, combo_index)
+);
+CREATE INDEX IF NOT EXISTS ix_defense_combos_event ON defense_combos(event_id);
+
+CREATE TABLE IF NOT EXISTS defense_occupancies (
+    occupancy_id  TEXT PRIMARY KEY,
+    event_id      TEXT NOT NULL REFERENCES defense_events(event_id),
+    slot_id       TEXT NOT NULL,
+    purpose       TEXT NOT NULL,
+    reference     TEXT,
+    status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'released')),
+    created_at    TEXT NOT NULL,
+    released_at   TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_defense_active_occupancy
+    ON defense_occupancies(slot_id) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS ix_defense_occupancies_event
+    ON defense_occupancies(event_id, status);
+
+CREATE TABLE IF NOT EXISTS defense_notifications (
+    notification_id TEXT PRIMARY KEY,
+    event_id        TEXT NOT NULL REFERENCES defense_events(event_id),
+    team_id         TEXT NOT NULL REFERENCES teams(team_id),
+    slot_id         TEXT NOT NULL UNIQUE,
+    batch           INTEGER NOT NULL CHECK (batch IN (1, 2)),
+    board_id        TEXT,
+    sent_at         TEXT NOT NULL,
+    UNIQUE (event_id, team_id)
+);
+CREATE INDEX IF NOT EXISTS ix_defense_notifications_team
+    ON defense_notifications(team_id);
+
+CREATE TABLE IF NOT EXISTS defense_event_log (
+    event_id     TEXT NOT NULL,
+    event_type   TEXT NOT NULL,
+    actor_id     TEXT,
+    payload_json TEXT,
+    created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_defense_log_event
+    ON defense_event_log(event_id, created_at);
 """
 
 

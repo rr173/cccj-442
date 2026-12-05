@@ -1,0 +1,278 @@
+{
+  "total_checks": 68,
+  "passed": 68,
+  "checks": [
+    {
+      "ok": true,
+      "message": "seeded early and late published boards"
+    },
+    {
+      "ok": true,
+      "message": "anonymous admin read is rejected"
+    },
+    {
+      "ok": true,
+      "message": "team token cannot create defense events"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/defense/events succeeds"
+    },
+    {
+      "ok": true,
+      "message": "event appears in listing"
+    },
+    {
+      "ok": true,
+      "message": "PUT /api/admin/defense/events/defense-day/slots succeeds"
+    },
+    {
+      "ok": true,
+      "message": "PUT /api/admin/defense/events/defense-day/team-slots succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/slots returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/slots error code is SLOT_OVERLAP"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events succeeds"
+    },
+    {
+      "ok": true,
+      "message": "PUT /api/admin/defense/events/defense-bad/slots succeeds"
+    },
+    {
+      "ok": true,
+      "message": "PUT /api/admin/defense/events/defense-bad/team-slots succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-bad/combinations succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-bad/activate returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-bad/activate error code is DEFENSE_INFEASIBLE"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/defense/events/defense-bad succeeds"
+    },
+    {
+      "ok": true,
+      "message": "rejected activation leaves draft"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-day/combinations succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-day/combinations succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-day/combinations succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/combinations returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/combinations error code is DUPLICATE_COMBINATION"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-day/activate succeeds"
+    },
+    {
+      "ok": true,
+      "message": "event becomes active"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/occupancies returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/occupancies error code is OCCUPANCY_BREAKS_GUARANTEE"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/defense/events/defense-day/occupancies?active_only=true succeeds"
+    },
+    {
+      "ok": true,
+      "message": "rejected occupancy leaves no record"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/occupancies succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/defense/events/defense-day/occupancies succeeds"
+    },
+    {
+      "ok": true,
+      "message": "occupancy recorded with reference"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/occupancies returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/occupancies error code is SLOT_ALREADY_OCCUPIED"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/occupancies/release succeeds"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-day/confirm-first succeeds"
+    },
+    {
+      "ok": true,
+      "message": "first batch takes the board's top two"
+    },
+    {
+      "ok": true,
+      "message": "two notifications sent"
+    },
+    {
+      "ok": true,
+      "message": "first-batch notifications use distinct slots"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/occupancies returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/occupancies error code is SLOT_COMMITTED_NOTIFICATION"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/confirm-first returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/confirm-first error code is EVENT_STATE_CONFLICT"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/rounds/round-locked/freeze succeeds"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/confirm-second returns 409"
+    },
+    {
+      "ok": true,
+      "message": "/api/admin/defense/events/defense-day/confirm-second error code is BOARD_NOT_VALID_PUBLIC"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/boards/board_d10a0f482a4241d0/invalidate succeeds"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/defense/events/defense-day/notifications succeeds"
+    },
+    {
+      "ok": true,
+      "message": "notifications stay fixed after the board is invalidated"
+    },
+    {
+      "ok": true,
+      "message": "POST /api/admin/defense/events/defense-day/confirm-second succeeds"
+    },
+    {
+      "ok": true,
+      "message": "second batch is led by team-D"
+    },
+    {
+      "ok": true,
+      "message": "second batch follows the board ranking"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/admin/defense/events/defense-day succeeds"
+    },
+    {
+      "ok": true,
+      "message": "event completes"
+    },
+    {
+      "ok": true,
+      "message": "all four teams hold distinct slots"
+    },
+    {
+      "ok": true,
+      "message": "no empty slot ids"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/team/defense/notifications succeeds"
+    },
+    {
+      "ok": true,
+      "message": "team-A sees its own first-batch notice"
+    },
+    {
+      "ok": true,
+      "message": "GET /api/team/defense/notifications succeeds"
+    },
+    {
+      "ok": true,
+      "message": "team-C has no notice"
+    },
+    {
+      "ok": true,
+      "message": "unknown team token is rejected"
+    },
+    {
+      "ok": true,
+      "message": "event status survives restart"
+    },
+    {
+      "ok": true,
+      "message": "notifications and their slots survive restart"
+    },
+    {
+      "ok": true,
+      "message": "team-D keeps its second-batch notice after restart"
+    },
+    {
+      "ok": true,
+      "message": "the two racing requests resolve to different outcomes"
+    },
+    {
+      "ok": true,
+      "message": "occupancy won the race"
+    },
+    {
+      "ok": true,
+      "message": "losing confirmation was refused"
+    },
+    {
+      "ok": true,
+      "message": "no partial notification alongside occupancy"
+    }
+  ]
+}
